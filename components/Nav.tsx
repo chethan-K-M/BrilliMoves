@@ -17,6 +17,7 @@ export default function Nav() {
   return (
     <header className="site-nav">
       <div className="site-nav-inner">
+        {/* BrilliMoves Logo */}
         <Link
           href="/"
           className="brand"
@@ -32,6 +33,7 @@ export default function Nav() {
           </span>
         </Link>
 
+        {/* Main Navigation */}
         <nav
           className="site-nav-links"
           aria-label="Main navigation"
@@ -56,6 +58,7 @@ export default function Nav() {
           })}
         </nav>
 
+        {/* Call to Action */}
         <Link href="/play" className="nav-cta">
           Start playing <span aria-hidden="true">↗</span>
         </Link>

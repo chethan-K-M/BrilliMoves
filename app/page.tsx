@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 const tools = [
@@ -78,6 +77,7 @@ export default function HomePage() {
             <i />
             <span><strong>03</strong> Train tactics</span>
           </div>
+
           <p className="hero-note">
             Your chess workspace. One move at a time.
           </p>
@@ -90,6 +90,9 @@ export default function HomePage() {
           <div className="board-topline">
             <span>LIVE POSITION</span>
             <span className="board-live"><i className="status-dot" /> WHITE TO MOVE</span>
+            <span className="board-live">
+              <i className="status-dot" /> WHITE TO MOVE
+            </span>
           </div>
 
           <div className="chessboard">
