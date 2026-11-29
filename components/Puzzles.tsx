@@ -159,6 +159,27 @@ export default function Puzzles() {
   };
 
   const arrows: [Square, Square, string][] =
+    hint && want ? [[want.slice(0, 2) as Square, want.slice(2, 4) as Square, "#36d6c5"]] : [];
+
+  return (
+    <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1000, mx: "auto", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 600px) 1fr" } }}>
+      <Chessboard
+        position={fen}
+        onPieceDrop={drop}
+        onPromotionCheck={() => false}
+        boardOrientation={orient}
+        customLightSquareStyle={{ backgroundColor: "#d8e7e8" }}
+        customDarkSquareStyle={{ backgroundColor: "#397d82" }}
+        customArrows={arrows}
+      />
+      <Paper sx={{ p: 2 }}>
+        <Stack spacing={2}>
+          <Typography variant="h6">Puzzles</Typography>
+          <Typography>{msg}</Typography>
+          {puz && <Typography variant="body2" color="text.secondary">Rating {puz.rating}</Typography>}
+          {puz && step >= puz.solution.length && (
+            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+              {puz.themes.map((t) => <Chip key={t} size="small" label={t} />)}
     hint && want
       ? [
           [

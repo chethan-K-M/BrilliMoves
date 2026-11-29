@@ -89,6 +89,7 @@ export default function HomePage() {
         >
           <div className="board-topline">
             <span>LIVE POSITION</span>
+            <span className="board-live"><i className="status-dot" /> WHITE TO MOVE</span>
             <span className="board-live">
               <i className="status-dot" /> WHITE TO MOVE
             </span>

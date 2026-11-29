@@ -1206,3 +1206,749 @@ select:disabled {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Play chess page: richer background */
+
+body:has(a[href="/play"][aria-current="page"]) {
+  background: #e2e7df;
+}
+
+body:has(a[href="/play"][aria-current="page"]) .site-nav {
+  background: #e2e7df;
+}
+
+body:has(a[href="/play"][aria-current="page"]) .panel,
+body:has(a[href="/play"][aria-current="page"]) .analysis-panel,
+body:has(a[href="/play"][aria-current="page"]) .puzzle-panel {
+  background: #f7f8f4;
+}
+
+/* BrilliMoves Toolkit - richer dark green theme */
+
+.tool-section {
+  background: #294735;
+  border-top: 1px solid #294735;
+  border-bottom: 1px solid #294735;
+  color: #f8f7f3;
+}
+
+.tool-section .eyebrow,
+.tool-section .card-number {
+  color: #c5d8c5;
+}
+
+.tool-section .eyebrow-line {
+  background: #c5d8c5;
+}
+
+.tool-section .section-heading h2 {
+  color: #fffdf5;
+}
+
+.tool-section .section-heading h2 em {
+  color: #c5d8c5;
+}
+
+.tool-section .section-intro {
+  color: #d4ded4;
+}
+
+.tool-section .tool-grid {
+  border-color: rgb(255 255 255 / 24%);
+}
+
+.tool-section .tool-card {
+  border-color: rgb(255 255 255 / 24%);
+}
+
+.tool-section .tool-card h3 {
+  color: #fffdf5;
+}
+
+.tool-section .tool-card > p {
+  color: #d4ded4;
+}
+
+.tool-section .card-arrow {
+  color: #c5d8c5;
+}
+
+.tool-section .card-link {
+  color: #fffdf5;
+}
+
+.tool-section .card-link:hover {
+  color: #c5d8c5;
+}
+
+/* Keep the toolkit readable on smaller screens */
+
+@media (max-width: 640px) {
+  .tool-section .tool-card {
+    border-bottom-color: rgb(255 255 255 / 24%);
+  }
+}
+
+/* BrilliMoves home page — premium dark navigation */
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav {
+  background: #202522;
+  border-bottom: 1px solid #343d36;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav-inner {
+  background: transparent;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav .brand {
+  color: #ffffff;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav .brand-mark {
+  background: #477653;
+  color: #ffffff;
+}
+
+/* BrilliMoves split logo styling */
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav .brand-name {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav .brand-brilli {
+  color: #ffffff;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav .brand-moves {
+  color: #8fbd91;
+}
+
+/* Homepage navigation links */
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav-links a {
+  color: #d5dcd6;
+  transition: color 180ms ease;
+}
+
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav-links a:hover,
+body:has(.site-nav-links a[href="/"][aria-current="page"]) .site-nav-links a[aria-current="page"] {
+  color: #8fbd91;
+}
+
+
+/* =========================================
+   BRILLIMOVES - PLAY CHESS DARK THEME
+
+.play-page {
+  min-height: 100vh;
+  width: 100%;
+  background: #121312;
+  color: #f2f4f0;
+  padding: 1px 0 40px;
+}
+
+/* Main layout */
+.play-page > div {
+  color: #f2f4f0;
+}
+
+/* All game panels */
+.play-page .MuiPaper-root {
+  background-color: #1c1e1c !important;
+  color: #f2f4f0 !important;
+  border: 1px solid #343834 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Headings and general text */
+.play-page .MuiTypography-root {
+  color: #f0f2ee;
+}
+
+.play-page .MuiTypography-colorTextSecondary {
+  color: #a5aaa3 !important;
+}
+
+/* Dividers */
+.play-page .MuiDivider-root {
+  border-color: #383d38 !important;
+}
+
+/* Status panel */
+.play-page .MuiPaper-outlined {
+  border-color: #426747 !important;
+}
+
+/* Inputs */
+.play-page .MuiInputBase-root {
+  color: #f2f4f0 !important;
+  background-color: #141514 !important;
+}
+
+.play-page .MuiOutlinedInput-notchedOutline {
+  border-color: #414941 !important;
+}
+
+.play-page .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: #5ea848 !important;
+}
+
+.play-page .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #5ea848 !important;
+}
+
+.play-page .MuiInputLabel-root {
+  color: #a5aaa3 !important;
+}
+
+.play-page .MuiInputLabel-root.Mui-focused {
+  color: #5ea848 !important;
+}
+
+.play-page input {
+  color: #f2f4f0 !important;
+}
+
+.play-page input::placeholder {
+  color: #929a91 !important;
+  opacity: 1;
+}
+
+/* Chess clocks */
+.play-page .MuiPaper-outlined {
+  background-color: #171917 !important;
+}
+
+.play-page .MuiPaper-outlined .MuiTypography-root {
+  color: #e8ece6;
+}
+
+/* Slider */
+.play-page .MuiSlider-root {
+  color: #5ea848 !important;
+}
+
+.play-page .MuiSlider-rail {
+  background-color: #515950 !important;
+}
+
+.play-page .MuiSlider-mark {
+  background-color: #8b9589 !important;
+}
+
+.play-page .MuiSlider-markLabel {
+  color: #a5aaa3 !important;
+}
+
+/* Buttons */
+.play-page .MuiButton-root {
+  border-radius: 9px;
+  font-weight: 700;
+  text-transform: none;
+  transition: all 180ms ease;
+}
+
+/* Contained buttons */
+.play-page .MuiButton-contained {
+  background-color: #365c46 !important;
+  color: #ffffff !important;
+  border: 1px solid #5ea848 !important;
+}
+
+.play-page .MuiButton-contained:hover {
+  background-color: #477653 !important;
+}
+
+/* Outlined buttons */
+.play-page .MuiButton-outlined {
+  color: #9bc68c !important;
+  border: 1px solid #527c4b !important;
+  background-color: #191d19 !important;
+}
+
+.play-page .MuiButton-outlined:hover {
+  background-color: #29372a !important;
+  border-color: #5ea848 !important;
+}
+
+/* Disabled buttons */
+.play-page .MuiButton-root.Mui-disabled {
+  color: #777f76 !important;
+  border-color: #414641 !important;
+  background-color: #252825 !important;
+}
+
+/* Clock warning */
+.play-page .MuiTypography-colorError {
+  color: #ff7770 !important;
+}
+
+/* Move history */
+.play-page .MuiBox-root {
+  scrollbar-width: thin;
+  scrollbar-color: #536653 #191b19;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar {
+  width: 7px;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar-track {
+  background: #191b19;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar-thumb {
+  background: #536653;
+  border-radius: 10px;
+}
+
+/* Captured pieces */
+.play-page .MuiTypography-root[style*="font-size: 28px"] {
+  color: #e5e9e2;
+}
+
+/* Responsive spacing */
+@media (max-width: 600px) {
+  .play-page {
+    padding-bottom: 24px;
+  }
+}
+
+
+/* =========================================
+   BRILLIMOVES — UNIFIED DARK DESIGN SYSTEM
+   ========================================= */
+
+:root {
+  --paper: #121312;
+  --surface: #1c1e1c;
+  --ink: #f5f5f5;
+  --muted: #9ca3af;
+  --line: #2b2e2b;
+
+  --green: #2e5a3e;
+  --green-dark: #244832;
+  --green-light: #212c22;
+
+  --board-light: #e8cfa6;
+  --board-dark: #b58863;
+
+  --play-background: #121312;
+  --play-panel: #1c1e1c;
+}
+
+/* Main application background */
+
+html,
+body {
+  min-height: 100%;
+  background: #121312;
+  color: #f5f5f5;
+}
+
+body {
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #f5f5f5;
+}
+
+h1,
+h2 {
+  font-family: "DM Sans", Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+h1 em,
+h2 em {
+  color: #66b04f;
+}
+
+/* Navbar */
+
+.site-nav,
+.nav {
+  background: #1c1e1c !important;
+  border-bottom: 1px solid #2b2e2b !important;
+}
+
+.site-nav-inner,
+.nav-inner {
+  min-height: 72px;
+}
+
+.site-nav .brand,
+.nav .brand {
+  color: #f5f5f5;
+  gap: 11px;
+}
+
+.site-nav .brand-mark,
+.nav .brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #2e5a3e;
+  color: #ffffff;
+  font-size: 1.35rem;
+}
+
+.site-nav .brand-name,
+.nav .brand-name {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.site-nav .brand-brilli,
+.nav .brand-brilli {
+  color: #f5f5f5;
+}
+
+.site-nav .brand-moves,
+.nav .brand-moves {
+  color: #66b04f;
+}
+
+.site-nav-links a,
+.nav-links a {
+  color: #9ca3af !important;
+  font-weight: 500;
+  transition: color 180ms ease;
+}
+
+.site-nav-links a:hover,
+.nav-links a:hover {
+  color: #ffffff !important;
+}
+
+.site-nav-links a[aria-current="page"],
+.nav-links a[aria-current="page"] {
+  color: #66b04f !important;
+}
+
+/* Shared page layout */
+
+.page-shell {
+  width: min(1280px, calc(100% - 64px));
+  padding-top: 48px;
+  padding-bottom: 80px;
+}
+
+.page-heading {
+  margin-bottom: 32px;
+}
+
+.page-heading h1 {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  margin-bottom: 12px;
+}
+
+.page-heading p {
+  color: #9ca3af;
+  line-height: 1.8;
+}
+
+/* Shared panels */
+
+.panel,
+.analysis-panel,
+.puzzle-panel,
+.notation-card,
+.board-panel {
+  background: #1c1e1c;
+  color: #f5f5f5;
+  border: 1px solid #2b2e2b;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.panel-heading {
+  border-bottom: 1px solid #2b2e2b;
+}
+
+.panel-body {
+  color: #f5f5f5;
+}
+
+/* Form controls */
+
+input,
+textarea,
+select {
+  background: #131413;
+  color: #f5f5f5;
+  border: 1px solid #2b2e2b;
+  border-radius: 8px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #858b84;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #66b04f;
+  outline: none;
+}
+
+/* Shared buttons */
+
+.button-dark {
+  background: #2e5a3e;
+  color: #ffffff;
+  border-radius: 8px;
+}
+
+.button-dark:hover {
+  background: #244832;
+}
+
+.button-outline {
+  background: #191b19;
+  border: 1px solid #3a413a;
+  color: #e5e7eb;
+  border-radius: 8px;
+}
+
+.button-outline:hover {
+  border-color: #66b04f;
+  color: #66b04f;
+}
+
+/* Shared chessboard colors */
+
+.square.light {
+  background: #e8cfa6;
+}
+
+.square.dark {
+  background: #b58863;
+}
+
+/* =========================================
+   PLAY PAGE — DARK THEME REFINEMENTS
+   ========================================= */
+
+body:has(a[href="/play"][aria-current="page"]) {
+  background: #121312 !important;
+}
+
+body:has(a[href="/play"][aria-current="page"]) .site-nav {
+  background: #1c1e1c !important;
+}
+
+.play-page {
+  background: #121312 !important;
+  color: #f5f5f5 !important;
+}
+
+.play-page .MuiPaper-root {
+  background-color: #1c1e1c !important;
+  color: #f5f5f5 !important;
+  border: 1px solid #2b2e2b !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.play-page .MuiTypography-root {
+  color: #f5f5f5;
+}
+
+.play-page .MuiTypography-colorTextSecondary {
+  color: #9ca3af !important;
+}
+
+.play-page .MuiDivider-root {
+  border-color: #2b2e2b !important;
+}
+
+.play-page .MuiPaper-outlined {
+  background: #131413 !important;
+  border-color: #2b2e2b !important;
+}
+
+.play-page .MuiInputBase-root {
+  background: #131413 !important;
+  color: #f5f5f5 !important;
+}
+
+.play-page .MuiOutlinedInput-notchedOutline {
+  border-color: #2b2e2b !important;
+}
+
+.play-page .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline,
+.play-page .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #66b04f !important;
+}
+
+.play-page .MuiInputLabel-root {
+  color: #9ca3af !important;
+}
+
+.play-page .MuiSlider-root {
+  color: #66b04f !important;
+}
+
+.play-page .MuiSlider-rail {
+  background: #414741 !important;
+}
+
+.play-page .MuiSlider-mark {
+  background: #9ca3af !important;
+}
+
+.play-page .MuiSlider-markLabel {
+  color: #9ca3af !important;
+}
+
+.play-page .MuiButton-root {
+  border-radius: 8px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.play-page .MuiButton-contained {
+  background: #2e5a3e !important;
+  color: #ffffff !important;
+  border: 1px solid #2e5a3e !important;
+}
+
+.play-page .MuiButton-contained:hover {
+  background: #244832 !important;
+}
+
+.play-page .MuiButton-outlined {
+  color: #66b04f !important;
+  border: 1px solid #3a513c !important;
+  background: #191b19 !important;
+}
+
+.play-page .MuiButton-outlined:hover {
+  background: #212c22 !important;
+  border-color: #66b04f !important;
+}
+
+/* Scrollbars */
+
+.play-page .MuiBox-root {
+  scrollbar-width: thin;
+  scrollbar-color: #536653 #191b19;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar {
+  width: 7px;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar-track {
+  background: #191b19;
+}
+
+.play-page .MuiBox-root::-webkit-scrollbar-thumb {
+  background: #536653;
+  border-radius: 10px;
+}
+
+/* Responsive */
+
+@media (max-width: 640px) {
+  .page-shell {
+    width: calc(100% - 36px);
+    padding-top: 36px;
+    padding-bottom: 55px;
+  }
+
+  .site-nav-inner {
+    width: calc(100% - 36px);
+  }
+}
+
+
+/* Premium navigation action and homepage details */
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(54, 214, 197, 0.42);
+  border-radius: 8px;
+  background: rgba(54, 214, 197, 0.09);
+  color: var(--teal-bright) !important;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-cta:hover {
+  border-color: var(--teal);
+  background: rgba(54, 214, 197, 0.16);
+  color: var(--teal-bright) !important;
+}
+
+.hero-proof {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 11px;
+  margin-top: 26px;
+  color: #9aacc2;
+  font-size: 0.73rem;
+  font-weight: 600;
+}
+
+.hero-proof strong {
+  margin-right: 5px;
+  color: var(--gold);
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.7rem;
+}
+
+.hero-proof i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(154, 172, 194, 0.55);
+}
+
+.board-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.board-live .status-dot {
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 10px rgba(54, 214, 197, 0.7);
+}
+
+@media (max-width: 760px) {
+  .nav-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-proof {
+    gap: 8px;
+    font-size: 0.68rem;
+  }
+}

@@ -23,6 +23,11 @@ import EvalGraph from "./EvalGraph";
 
 const COLOR: Record<string, string> = {
   brilliant: "#36d6c5",
+  best: "#36d6c5",
+  good: "#397d82",
+  inaccuracy: "#e8bd72",
+  mistake: "#f0a46d",
+  blunder: "#e57373",
   best: "#75cba0",
   good: "#9aacc2",
   inaccuracy: "#d9b76e",
@@ -49,6 +54,15 @@ const C = {
 };
 
 const panelSx = {
+  border: "1px solid rgba(151, 183, 210, 0.16)",
+  borderRadius: "16px",
+  backgroundColor: "#12243a",
+  boxShadow: "0 5px 24px rgba(31, 47, 35, 0.045)",
+};
+
+const sectionTitleSx = {
+  fontWeight: 750,
+  color: "#edf6ff",
   border: `1px solid ${C.border}`,
   borderRadius: 3,
   background: "linear-gradient(145deg, #102238 0%, #0b192a 100%)",
@@ -348,6 +362,7 @@ export default function AnalysisBoard() {
     arrows.push([
       playedMove.from,
       playedMove.to,
+      "#64a9e8",
       "#d9b76e",
     ]);
   }
@@ -381,6 +396,7 @@ export default function AnalysisBoard() {
     <Box
       sx={{
         minHeight: "100vh",
+        backgroundColor: "#0a1728",
         px: { xs: 1.5, sm: 2.5, md: 4 },
         py: { xs: 3, md: 5 },
         color: C.text,
@@ -399,6 +415,32 @@ export default function AnalysisBoard() {
               letterSpacing: 3,
             }}
           >
+            <Box
+              sx={{
+                width: 34,
+                height: 34,
+                display: "grid",
+                placeItems: "center",
+                backgroundColor: "rgba(54, 214, 197, 0.12)",
+                color: "#36d6c5",
+                borderRadius: "10px",
+                fontSize: 19,
+              }}
+            >
+              ♟
+            </Box>
+
+            <Typography
+              variant="overline"
+              sx={{
+                color: "#5ce9d8",
+                fontWeight: 800,
+                letterSpacing: 2,
+              }}
+            >
+              BRILLIMOVES / ANALYSIS
+            </Typography>
+          </Stack>
             BRILLIMOVES / ANALYSIS
           </Typography>
 
@@ -409,6 +451,7 @@ export default function AnalysisBoard() {
               lineHeight: 1.15,
               fontWeight: 900,
               letterSpacing: "-1.5px",
+              color: "#edf6ff",
               color: C.text,
               mb: 1,
             }}
@@ -418,6 +461,7 @@ export default function AnalysisBoard() {
 
           <Typography
             sx={{
+              color: "#9aacc2",
               color: C.muted,
               fontSize: { xs: 14, sm: 15 },
               maxWidth: 680,
@@ -451,6 +495,7 @@ export default function AnalysisBoard() {
 
               <Typography
                 variant="body2"
+                sx={{ color: "#9aacc2", mt: 0.5 }}
                 sx={{ color: C.muted, mt: 0.5 }}
               >
                 Paste a Lichess URL, Chess.com username, or PGN notation.
@@ -477,6 +522,21 @@ export default function AnalysisBoard() {
                   }
                 }}
                 placeholder="Paste game URL, username, or PGN..."
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "10px",
+                    backgroundColor: "#0d1b2d",
+                    "& fieldset": {
+                      borderColor: "rgba(151, 183, 210, 0.24)",
+                    },
+                    "&:hover fieldset": {
+                      borderColor: "#397d82",
+                    },
+                    "&.Mui-focused fieldset": {
+                      borderColor: "#36d6c5",
+                    },
+                  },
+                }}
                 sx={inputSx}
               />
 
@@ -485,6 +545,12 @@ export default function AnalysisBoard() {
                 disabled={loading || !input.trim()}
                 onClick={() => void open(input)}
                 sx={{
+                  ...actionButtonSx,
+                  minWidth: { xs: "100%", sm: 125 },
+                  backgroundColor: "#36d6c5",
+                  "&:hover": {
+                    backgroundColor: "#168e88",
+                  },
                   ...containedButtonSx,
                   minWidth: { xs: "100%", sm: 135 },
                 }}
@@ -500,6 +566,10 @@ export default function AnalysisBoard() {
               sx={{
                 mt: 2,
                 p: 1.5,
+                backgroundColor: "#3b2028",
+                color: "#ff9b91",
+                border: "1px solid rgba(229, 115, 115, 0.35)",
+                borderRadius: "10px",
                 color: "#ff9999",
                 backgroundColor: "rgba(239,68,68,0.10)",
                 border: "1px solid rgba(239,68,68,0.25)",
@@ -547,6 +617,7 @@ export default function AnalysisBoard() {
 
                   <Typography
                     variant="caption"
+                    sx={{ color: "#8196aa" }}
                     sx={{ color: C.muted }}
                   >
                     {title || "Waiting for a game"}
@@ -557,6 +628,9 @@ export default function AnalysisBoard() {
                   sx={{
                     px: 1.5,
                     py: 0.6,
+                    borderRadius: "20px",
+                    backgroundColor: loading ? "#382f1b" : "#102c32",
+                    color: loading ? "#e8bd72" : "#36d6c5",
                     borderRadius: 20,
                     backgroundColor: loading
                       ? "rgba(217,183,110,0.12)"
@@ -588,6 +662,7 @@ export default function AnalysisBoard() {
                     minWidth: { xs: 15, sm: 22 },
                     borderRadius: 1,
                     overflow: "hidden",
+                    backgroundColor: "#33485c",
                     backgroundColor: "#26374a",
                     display: "flex",
                     flexDirection: "column",
@@ -597,6 +672,7 @@ export default function AnalysisBoard() {
                   <Box
                     sx={{
                       height: `${whiteWinProbability}%`,
+                      backgroundColor: "#0a1728",
                       background: "linear-gradient(180deg, #f7f5eb, #c9d5d3)",
                       transition: "height .3s ease",
                     }}
@@ -616,6 +692,8 @@ export default function AnalysisBoard() {
                       position={fens[ply]}
                       arePiecesDraggable={false}
                       boardOrientation={flip ? "black" : "white"}
+                      customLightSquareStyle={{ backgroundColor: "#d8e7e8" }}
+                      customDarkSquareStyle={{ backgroundColor: "#397d82" }}
                       customArrows={arrows}
                       customLightSquareStyle={{
                         backgroundColor: "#dce9e7",
@@ -638,6 +716,7 @@ export default function AnalysisBoard() {
               >
                 <Typography
                   variant="caption"
+                  sx={{ color: "#8196aa" }}
                   sx={{ color: C.muted }}
                 >
                   Use the move list or arrow keys to navigate.
@@ -647,6 +726,8 @@ export default function AnalysisBoard() {
                   size="small"
                   onClick={() => setFlip((previous) => !previous)}
                   sx={{
+                    color: "#36d6c5",
+                    fontWeight: 700,
                     color: C.teal,
                     fontWeight: 750,
                     textTransform: "none",
@@ -664,6 +745,7 @@ export default function AnalysisBoard() {
                 sx={{
                   mt: 2,
                   pt: 2,
+                  borderTop: "1px solid rgba(151, 183, 210, 0.12)",
                   borderTop: "1px solid rgba(255,255,255,0.09)",
                 }}
               >
@@ -673,6 +755,7 @@ export default function AnalysisBoard() {
                       width: 9,
                       height: 9,
                       borderRadius: "50%",
+                      backgroundColor: "#36d6c5",
                       backgroundColor: C.teal,
                     }}
                   />
@@ -687,6 +770,7 @@ export default function AnalysisBoard() {
                       width: 9,
                       height: 9,
                       borderRadius: "50%",
+                      backgroundColor: "#64a9e8",
                       backgroundColor: C.gold,
                     }}
                   />
@@ -719,6 +803,9 @@ export default function AnalysisBoard() {
                 sx={{
                   mt: 2,
                   p: 2,
+                  borderRadius: "12px",
+                  backgroundColor: "#0a1728",
+                  border: "1px solid rgba(151, 183, 210, 0.16)",
                   borderRadius: 2,
                   backgroundColor: "rgba(54,214,197,0.07)",
                   border: `1px solid ${C.border}`,
@@ -728,6 +815,8 @@ export default function AnalysisBoard() {
                   <Typography
                     variant="caption"
                     sx={{
+                      color: "#9aacc2",
+                      fontWeight: 700,
                       color: C.muted,
                       fontWeight: 750,
                       letterSpacing: 0.8,
@@ -739,6 +828,8 @@ export default function AnalysisBoard() {
                   <Typography
                     sx={{
                       fontSize: { xs: 32, sm: 38 },
+                      fontWeight: 800,
+                      color: "#36d6c5",
                       fontWeight: 900,
                       color: C.teal,
                       letterSpacing: "-1px",
@@ -750,6 +841,7 @@ export default function AnalysisBoard() {
 
                   <Typography
                     variant="body2"
+                    sx={{ color: "#9aacc2" }}
                     sx={{ color: C.muted }}
                   >
                     {evaluationSummary}
@@ -763,6 +855,8 @@ export default function AnalysisBoard() {
                     borderRadius: 2,
                     display: "grid",
                     placeItems: "center",
+                    backgroundColor: "rgba(54, 214, 197, 0.12)",
+                    color: "#36d6c5",
                     backgroundColor: "rgba(54,214,197,0.12)",
                     color: C.teal,
                     fontSize: 25,
@@ -777,6 +871,9 @@ export default function AnalysisBoard() {
                 sx={{
                   mt: 2,
                   p: 2,
+                  borderRadius: "12px",
+                  backgroundColor: "#0d1b2d",
+                  border: "1px solid rgba(151, 183, 210, 0.16)",
                   borderRadius: 2,
                   backgroundColor: "rgba(255,255,255,0.035)",
                   border: "1px solid rgba(255,255,255,0.08)",
@@ -785,6 +882,7 @@ export default function AnalysisBoard() {
                 <Typography
                   variant="overline"
                   sx={{
+                    color: "#9aacc2",
                     color: C.gold,
                     fontWeight: 800,
                     letterSpacing: 1,
@@ -797,6 +895,8 @@ export default function AnalysisBoard() {
                   sx={{
                     mt: 0.5,
                     fontSize: 17,
+                    fontWeight: 750,
+                    color: "#36d6c5",
                     fontWeight: 800,
                     color: C.text,
                     overflowWrap: "anywhere",
@@ -820,6 +920,7 @@ export default function AnalysisBoard() {
 
                     <Typography
                       variant="caption"
+                      sx={{ color: "#36d6c5", fontWeight: 700 }}
                       sx={{ color: C.teal, fontWeight: 750 }}
                     >
                       {evals.length} / {fens.length}
@@ -832,6 +933,9 @@ export default function AnalysisBoard() {
                     sx={{
                       height: 7,
                       borderRadius: 10,
+                      backgroundColor: "#102c32",
+                      "& .MuiLinearProgress-bar": {
+                        backgroundColor: "#36d6c5",
                       backgroundColor: "rgba(255,255,255,0.08)",
                       "& .MuiLinearProgress-bar": {
                         background: "linear-gradient(90deg, #20a99f, #55e2d0)",
@@ -847,6 +951,7 @@ export default function AnalysisBoard() {
                 <Box sx={{ mt: 2 }}>
                   <Typography
                     variant="subtitle2"
+                    sx={{ color: "#edf6ff", fontWeight: 750, mb: 0.75 }}
                     sx={{ color: C.text, fontWeight: 800, mb: 0.75 }}
                   >
                     Suggested Continuation
@@ -855,6 +960,9 @@ export default function AnalysisBoard() {
                   <Box
                     sx={{
                       p: 1.5,
+                      borderRadius: "10px",
+                      backgroundColor: "#0a1728",
+                      border: "1px solid rgba(151, 183, 210, 0.16)",
                       borderRadius: 2,
                       backgroundColor: "rgba(255,255,255,0.035)",
                       border: "1px solid rgba(255,255,255,0.08)",
@@ -863,6 +971,7 @@ export default function AnalysisBoard() {
                     <Typography
                       variant="body2"
                       sx={{
+                        color: "#9aacc2",
                         color: C.teal,
                         lineHeight: 1.8,
                         fontWeight: 650,
@@ -929,6 +1038,9 @@ export default function AnalysisBoard() {
                     sx={{
                       mb: 1.5,
                       p: 2,
+                      borderRadius: "11px",
+                      backgroundColor: "#0a1728",
+                      border: "1px solid rgba(151, 183, 210, 0.16)",
                       borderRadius: 2,
                       backgroundColor: "rgba(255,255,255,0.035)",
                       border: "1px solid rgba(255,255,255,0.08)",
@@ -940,6 +1052,10 @@ export default function AnalysisBoard() {
                       alignItems="center"
                       sx={{ mb: 1.5 }}
                     >
+                      <Typography
+                        sx={{ color: "#edf6ff", fontWeight: 750 }}
+                      >
+                        {side === "w" ? "White" : "Black"}
                       <Typography sx={{ color: C.text, fontWeight: 800 }}>
                         {playerSide === "w" ? "White" : "Black"}
                       </Typography>
@@ -947,6 +1063,8 @@ export default function AnalysisBoard() {
                       <Typography
                         sx={{
                           fontSize: 20,
+                          fontWeight: 800,
+                          color: "#36d6c5",
                           fontWeight: 900,
                           color: C.teal,
                         }}
@@ -1046,6 +1164,10 @@ export default function AnalysisBoard() {
               sx={{
                 px: 1.5,
                 py: 0.6,
+                backgroundColor: "#edf2eb",
+                color: "#5ce9d8",
+                borderRadius: "20px",
+                fontWeight: 750,
                 backgroundColor: "rgba(54,214,197,0.10)",
                 color: C.teal,
                 border: `1px solid ${C.border}`,
@@ -1066,6 +1188,9 @@ export default function AnalysisBoard() {
               alignContent: "flex-start",
               gap: 0.75,
               p: 1,
+              borderRadius: "10px",
+              backgroundColor: "#091626",
+              border: "1px solid rgba(151, 183, 210, 0.12)",
               borderRadius: 2,
               backgroundColor: "rgba(3,12,23,0.55)",
               border: "1px solid rgba(255,255,255,0.08)",
@@ -1094,6 +1219,13 @@ export default function AnalysisBoard() {
                     textTransform: "none",
                     fontWeight: active ? 800 : 600,
                     color: active
+                      ? "#12243a"
+                      : classification
+                        ? COLOR[classification] ?? "#9aacc2"
+                        : "#9aacc2",
+                    backgroundColor: active ? "#36d6c5" : "transparent",
+                    "&:hover": {
+                      backgroundColor: active ? "#168e88" : "rgba(54, 214, 197, 0.12)",
                       ? "#04151b"
                       : classification
                         ? COLOR[classification] ?? C.muted
@@ -1134,12 +1266,19 @@ export default function AnalysisBoard() {
             sx={{
               mt: 2.5,
               pt: 2,
+              borderTop: "1px solid rgba(151, 183, 210, 0.12)",
               borderTop: "1px solid rgba(255,255,255,0.09)",
             }}
           >
             <Button
               variant="outlined"
               disabled={ply === 0}
+              onClick={() => setPly((p) => Math.max(0, p - 1))}
+              sx={{
+                ...actionButtonSx,
+                borderColor: "rgba(151, 183, 210, 0.24)",
+                color: "#36d6c5",
+              }}
               onClick={() => setPly((previous) => Math.max(0, previous - 1))}
               sx={outlinedButtonSx}
             >
@@ -1152,6 +1291,11 @@ export default function AnalysisBoard() {
               onClick={() =>
                 setPly((previous) => Math.min(moves.length, previous + 1))
               }
+              sx={{
+                ...actionButtonSx,
+                borderColor: "rgba(151, 183, 210, 0.24)",
+                color: "#36d6c5",
+              }}
               sx={outlinedButtonSx}
             >
               Next →
@@ -1164,6 +1308,10 @@ export default function AnalysisBoard() {
               sx={{
                 ...containedButtonSx,
                 ml: { xs: 0, sm: "auto" },
+                backgroundColor: "#36d6c5",
+                "&:hover": {
+                  backgroundColor: "#168e88",
+                },
               }}
             >
               ♧ Save Game
@@ -1200,6 +1348,7 @@ export default function AnalysisBoard() {
                 justifyContent="space-between"
                 spacing={1}
                 sx={{
+                  borderTop: "1px solid rgba(151, 183, 210, 0.12)",
                   borderTop: "1px solid rgba(255,255,255,0.09)",
                   py: 1,
                 }}
@@ -1212,6 +1361,8 @@ export default function AnalysisBoard() {
                     textTransform: "none",
                     textAlign: "left",
                     justifyContent: "flex-start",
+                    color: "#36d6c5",
+                    fontWeight: 650,
                     color: C.teal,
                     fontWeight: 700,
                     overflowWrap: "anywhere",
@@ -1241,6 +1392,7 @@ export default function AnalysisBoard() {
           sx={{
             display: "block",
             textAlign: "center",
+            color: "#8196aa",
             color: "#71869e",
             mt: 4,
             pb: 2,

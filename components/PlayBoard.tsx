@@ -580,6 +580,33 @@ export default function PlayBoard() {
           "radial-gradient(circle at 10% 5%, rgba(25, 173, 166, 0.12), transparent 30%), #07111f",
       }}
     >
+      {/* Chessboard */}
+      <Paper
+        elevation={3}
+        sx={{
+          width: "100%",
+          maxWidth: 680,
+          mx: "auto",
+          p: { xs: 1, sm: 1.5 },
+          borderRadius: 1,
+          border: "1px solid rgba(151, 183, 210, 0.16)",
+          backgroundColor: "#12243a",
+          boxShadow: "0 12px 35px rgba(32, 35, 31, 0.08)",
+          overflow: "hidden",
+        }}
+      >
+        <Stack spacing={1.25}>
+          <Box sx={{ px: 0.5, pt: 0.25 }}>
+            <Typography variant="h6" fontWeight={800}>
+              Play vs Stockfish
+            </Typography>
+
+            <Typography variant="body2" color="text.secondary">
+              Select a piece to see legal moves, or drag it to a square.
+            </Typography>
+          </Box>
+
+          <Box
       <Box sx={{ maxWidth: 1440, mx: "auto" }}>
         {/* Page heading */}
         <Box sx={{ mb: 3 }}>
@@ -633,6 +660,97 @@ export default function PlayBoard() {
               overflow: "hidden",
             }}
           >
+            <Chessboard
+              position={fen}
+              boardOrientation={side === "w" ? "white" : "black"}
+              customSquareStyles={customSquareStyles}
+              customLightSquareStyle={{
+                backgroundColor: "#d8e7e8",
+              }}
+              customDarkSquareStyle={{
+                backgroundColor: "#397d82",
+              }}
+              onSquareClick={(square) => selectSquare(square)}
+              onPieceDragBegin={(_piece, sourceSquare) => {
+                const piece = game.current.get(sourceSquare);
+
+                if (piece && piece.color === side) {
+                  setSelectedSquare(sourceSquare);
+                }
+              }}
+              onPieceDrop={(sourceSquare, targetSquare) =>
+                drop(sourceSquare, targetSquare)
+              }
+              onPromotionCheck={(sourceSquare, targetSquare, piece) =>
+                ((piece === "wP" &&
+                  sourceSquare[1] === "7" &&
+                  targetSquare[1] === "8") ||
+                  (piece === "bP" &&
+                    sourceSquare[1] === "2" &&
+                    targetSquare[1] === "1")) &&
+                Math.abs(
+                  sourceSquare.charCodeAt(0) -
+                    targetSquare.charCodeAt(0)
+                ) <= 1
+              }
+              onPromotionPieceSelect={(
+                piece,
+                promoteFromSquare,
+                promoteToSquare
+              ) => {
+                if (
+                  !piece ||
+                  !promoteFromSquare ||
+                  !promoteToSquare
+                ) {
+                  return false;
+                }
+
+                const promotion = piece[1].toLowerCase();
+
+                if (
+                  promotion !== "q" &&
+                  promotion !== "r" &&
+                  promotion !== "b" &&
+                  promotion !== "n"
+                ) {
+                  return false;
+                }
+
+                return drop(
+                  promoteFromSquare,
+                  promoteToSquare,
+                  promotion as PromotionPiece
+                );
+              }}
+            />
+          </Box>
+        </Stack>
+      </Paper>
+
+      {/* Game controls */}
+      <Paper
+        elevation={2}
+        sx={{
+          p: { xs: 2, sm: 2.5 },
+          minWidth: 0,
+          borderRadius: 2,
+          border: "1px solid rgba(151, 183, 210, 0.16)",
+          backgroundColor: "#12243a",
+        }}
+      >
+        <Stack spacing={2}>
+          <Box>
+            <Typography variant="h5" fontWeight={800}>
+              BrilliMoves
+            </Typography>
+
+            <Typography variant="body2" color="text.secondary">
+              Your personal chess training board
+            </Typography>
+          </Box>
+
+          {/* Game status */}
             <Stack spacing={1.5}>
               <Box sx={{ px: 0.5, pt: 0.25 }}>
                 <Typography variant="h6" fontWeight={800}>
