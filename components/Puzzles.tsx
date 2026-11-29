@@ -75,7 +75,15 @@ export default function Puzzles() {
 
   return (
     <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1000, mx: "auto", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 600px) 1fr" } }}>
-      <Chessboard position={fen} onPieceDrop={drop} onPromotionCheck={() => false} boardOrientation={orient} customArrows={arrows} />
+      <Chessboard
+        position={fen}
+        onPieceDrop={drop}
+        onPromotionCheck={() => false}
+        boardOrientation={orient}
+        customLightSquareStyle={{ backgroundColor: "#d8e7e8" }}
+        customDarkSquareStyle={{ backgroundColor: "#397d82" }}
+        customArrows={arrows}
+      />
       <Paper sx={{ p: 2 }}>
         <Stack spacing={2}>
           <Typography variant="h6">Puzzles</Typography>
