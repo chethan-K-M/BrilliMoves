@@ -40,7 +40,7 @@ const board = [
 
 export default function HomePage() {
   return (
-    <main>
+    <main className="home-page">
       <section className="hero wrap">
         <div className="hero-copy">
           <p className="eyebrow">
@@ -71,11 +71,17 @@ export default function HomePage() {
           </div>
 
           <div className="hero-proof" aria-label="BrilliMoves features">
-            <span><strong>01</strong> Play vs Stockfish</span>
+            <span>
+              <strong>01</strong> Play vs Stockfish
+            </span>
             <i />
-            <span><strong>02</strong> Analyse every move</span>
+            <span>
+              <strong>02</strong> Analyse every move
+            </span>
             <i />
-            <span><strong>03</strong> Train tactics</span>
+            <span>
+              <strong>03</strong> Train tactics
+            </span>
           </div>
 
           <p className="hero-note">
@@ -127,7 +133,9 @@ export default function HomePage() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">THE TOOLKIT</p>
-              <h2>Three ways to get better.</h2>
+              <h2>
+                Three ways to <em>get better.</em>
+              </h2>
             </div>
 
             <p className="section-intro">
@@ -226,7 +234,9 @@ export default function HomePage() {
 
       <footer className="site-footer wrap">
         <Link className="brand footer-brand" href="/">
-          <span className="brand-mark">B</span>
+          <span className="brand-mark" aria-hidden="true">
+            B
+          </span>
           <span>BrilliMoves</span>
         </Link>
 
