@@ -525,8 +525,8 @@ export default function PlayBoard() {
           mx: "auto",
           p: { xs: 1, sm: 1.5 },
           borderRadius: 1,
-          border: "1px solid #e5e4dd",
-          backgroundColor: "#f8f7f3",
+          border: "1px solid rgba(151, 183, 210, 0.16)",
+          backgroundColor: "#12243a",
           boxShadow: "0 12px 35px rgba(32, 35, 31, 0.08)",
           overflow: "hidden",
         }}
@@ -555,10 +555,10 @@ export default function PlayBoard() {
               boardOrientation={side === "w" ? "white" : "black"}
               customSquareStyles={customSquareStyles}
               customLightSquareStyle={{
-                backgroundColor: "#eeeadf",
+                backgroundColor: "#d8e7e8",
               }}
               customDarkSquareStyle={{
-                backgroundColor: "#819b83",
+                backgroundColor: "#397d82",
               }}
               onSquareClick={(square) => selectSquare(square)}
               onPieceDragBegin={(_piece, sourceSquare) => {
@@ -625,8 +625,8 @@ export default function PlayBoard() {
           p: { xs: 2, sm: 2.5 },
           minWidth: 0,
           borderRadius: 2,
-          border: "1px solid #e5e4dd",
-          backgroundColor: "#ffffff",
+          border: "1px solid rgba(151, 183, 210, 0.16)",
+          backgroundColor: "#12243a",
         }}
       >
         <Stack spacing={2}>
