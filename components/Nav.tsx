@@ -55,6 +55,10 @@ export default function Nav() {
             );
           })}
         </nav>
+
+        <Link href="/play" className="nav-cta">
+          Start playing <span aria-hidden="true">↗</span>
+        </Link>
       </div>
     </header>
   );
