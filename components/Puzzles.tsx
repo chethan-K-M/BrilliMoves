@@ -71,7 +71,7 @@ export default function Puzzles() {
   };
 
   const arrows: [Square, Square, string][] =
-    hint && want ? [[want.slice(0, 2) as Square, want.slice(2, 4) as Square, "#2e9e4f"]] : [];
+    hint && want ? [[want.slice(0, 2) as Square, want.slice(2, 4) as Square, "#36d6c5"]] : [];
 
   return (
     <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1000, mx: "auto", display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "minmax(0, 600px) 1fr" } }}>
