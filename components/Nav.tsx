@@ -1,8 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -13,15 +13,20 @@ const navigation = [
 
 export default function Nav() {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   return (
     <header className="site-nav">
       <div className="site-nav-inner">
-        {/* BrilliMoves Logo */}
         <Link
           href="/"
           className="brand"
           aria-label="BrilliMoves home"
+          onClick={() => setMenuOpen(false)}
         >
           <span className="brand-mark" aria-hidden="true">
             B
@@ -33,9 +38,22 @@ export default function Nav() {
           </span>
         </Link>
 
-        {/* Main Navigation */}
+        <button
+          type="button"
+          className={`nav-menu-toggle ${menuOpen ? "is-open" : ""}`}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="main-navigation"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+
         <nav
-          className="site-nav-links"
+          id="main-navigation"
+          className={`site-nav-links ${menuOpen ? "is-open" : ""}`}
           aria-label="Main navigation"
         >
           {navigation.map((item) => {
@@ -51,6 +69,7 @@ export default function Nav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={active ? "active-link" : undefined}
+                onClick={() => setMenuOpen(false)}
               >
                 {item.label}
               </Link>
@@ -58,9 +77,13 @@ export default function Nav() {
           })}
         </nav>
 
-        {/* Call to Action */}
-        <Link href="/play" className="nav-cta">
-          Start playing <span aria-hidden="true">↗</span>
+        <Link
+          href="/play"
+          className="nav-cta"
+          onClick={() => setMenuOpen(false)}
+        >
+          Start playing
+          <span aria-hidden="true">↗</span>
         </Link>
       </div>
     </header>
