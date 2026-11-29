@@ -1,4 +1,3 @@
-
 import PlayBoard from "../../components/PlayBoard";
 
 export default function Page() {
