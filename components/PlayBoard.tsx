@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -37,6 +36,19 @@ type PromotionPiece = "q" | "r" | "b" | "n";
 type Color = "w" | "b";
 type Clocks = Record<Color, number>;
 
+const COLORS = {
+  background: "#07111f",
+  surface: "#0d1b2d",
+  surfaceLight: "#12243a",
+  teal: "#36d6c5",
+  tealDark: "#20a99f",
+  gold: "#d9b76e",
+  text: "#edf6ff",
+  muted: "#9aacc2",
+  border: "rgba(54, 214, 197, 0.16)",
+  danger: "#f87171",
+};
+
 const PIECE_SYMBOLS: Record<string, string> = {
   p: "♟",
   n: "♞",
@@ -52,50 +64,82 @@ const PIECE_SYMBOLS: Record<string, string> = {
   K: "♔",
 };
 
-const colors = {
-  background: "#07111f",
-  surface: "#0d1b2d",
-  surfaceLight: "#102238",
-  teal: "#36d6c5",
-  tealDark: "#20a99f",
-  gold: "#d9b76e",
-  text: "#edf6ff",
-  muted: "#9aacc2",
-  border: "rgba(67, 219, 204, 0.18)",
+const panelSx = {
+  background: `linear-gradient(145deg, ${COLORS.surfaceLight}, ${COLORS.surface})`,
+  color: COLORS.text,
+  border: `1px solid ${COLORS.border}`,
+  borderRadius: { xs: 3, sm: 4 },
+  boxShadow: "0 18px 55px rgba(0,0,0,0.25)",
 };
 
-const panelSx = {
-  color: colors.text,
-  background: "linear-gradient(145deg, #102238 0%, #0b192a 100%)",
-  border: `1px solid ${colors.border}`,
-  borderRadius: 3,
-  boxShadow: "0 18px 45px rgba(0, 0, 0, 0.22)",
+const sectionTitleSx = {
+  color: COLORS.text,
+  fontWeight: 800,
+  letterSpacing: "-0.02em",
 };
 
 const tealButtonSx = {
-  color: "#04151b",
+  bgcolor: COLORS.teal,
+  color: COLORS.background,
   fontWeight: 800,
-  background: "linear-gradient(100deg, #22b8aa, #55e2d0)",
+  borderRadius: 2,
+  px: 2,
+  py: 1.1,
+  textTransform: "none",
+  boxShadow: "0 6px 20px rgba(54,214,197,0.15)",
   "&:hover": {
-    background: "linear-gradient(100deg, #36cbbb, #70f0df)",
+    bgcolor: "#62e4d6",
+    boxShadow: "0 8px 25px rgba(54,214,197,0.25)",
   },
   "&.Mui-disabled": {
-    color: "rgba(255,255,255,0.35)",
-    background: "#26394a",
+    bgcolor: "rgba(54,214,197,0.2)",
+    color: "rgba(237,246,255,0.4)",
   },
 };
 
 const outlinedButtonSx = {
-  color: colors.teal,
-  borderColor: "rgba(54,214,197,0.5)",
+  color: COLORS.text,
+  borderColor: "rgba(154,172,194,0.35)",
+  borderRadius: 2,
+  px: 2,
+  py: 1.1,
   fontWeight: 700,
+  textTransform: "none",
   "&:hover": {
-    borderColor: colors.teal,
-    backgroundColor: "rgba(54,214,197,0.08)",
+    borderColor: COLORS.teal,
+    bgcolor: "rgba(54,214,197,0.07)",
   },
   "&.Mui-disabled": {
-    color: "rgba(255,255,255,0.25)",
-    borderColor: "rgba(255,255,255,0.12)",
+    color: "rgba(237,246,255,0.3)",
+    borderColor: "rgba(154,172,194,0.12)",
+  },
+};
+
+const textFieldSx = {
+  "& .MuiInputLabel-root": {
+    color: COLORS.muted,
+  },
+  "& .MuiInputLabel-root.Mui-focused": {
+    color: COLORS.teal,
+  },
+  "& .MuiOutlinedInput-root": {
+    color: COLORS.text,
+    borderRadius: 2,
+    "& fieldset": {
+      borderColor: "rgba(154,172,194,0.25)",
+    },
+    "&:hover fieldset": {
+      borderColor: "rgba(54,214,197,0.55)",
+    },
+    "&.Mui-focused fieldset": {
+      borderColor: COLORS.teal,
+    },
+  },
+  "& input": {
+    color: COLORS.text,
+  },
+  "& .MuiInputBase-input.Mui-disabled": {
+    WebkitTextFillColor: COLORS.muted,
   },
 };
 
@@ -106,28 +150,6 @@ function formatTime(seconds: number): string {
 
   return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
-
-const textFieldSx = {
-  "& .MuiInputLabel-root": {
-    color: colors.muted,
-  },
-  "& .MuiInputLabel-root.Mui-focused": {
-    color: colors.teal,
-  },
-  "& .MuiOutlinedInput-root": {
-    color: colors.text,
-    backgroundColor: "rgba(255,255,255,0.035)",
-    "& fieldset": {
-      borderColor: "rgba(255,255,255,0.16)",
-    },
-    "&:hover fieldset": {
-      borderColor: "rgba(54,214,197,0.5)",
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: colors.teal,
-    },
-  },
-};
 
 export default function PlayBoard() {
   const game = useRef(new Chess());
@@ -144,7 +166,6 @@ export default function PlayBoard() {
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState("");
 
-  // Clock configuration.
   const [baseMinutes, setBaseMinutes] = useState(10);
   const [incrementSeconds, setIncrementSeconds] = useState(0);
   const [clocks, setClocksState] = useState<Clocks>(initialClocks);
@@ -153,7 +174,6 @@ export default function PlayBoard() {
   const [timeExpired, setTimeExpired] = useState<Color | null>(null);
   const timeExpiredRef = useRef<Color | null>(null);
 
-  // Clock snapshots for undo.
   const clockHistory = useRef<Clocks[]>([]);
 
   const updateClocks = (update: (previous: Clocks) => Clocks) => {
@@ -181,7 +201,6 @@ export default function PlayBoard() {
     lastTick.current = Date.now();
   };
 
-  // Clean up Stockfish.
   useEffect(() => {
     return () => {
       generation.current++;
@@ -190,14 +209,13 @@ export default function PlayBoard() {
     };
   }, []);
 
-  // Chess clock.
+  // Chess clock: the side to move loses time, even while Stockfish thinks.
   useEffect(() => {
     lastTick.current = Date.now();
 
     const timer = setInterval(() => {
       const now = Date.now();
       const elapsed = (now - lastTick.current) / 1000;
-
       lastTick.current = now;
 
       if (
@@ -216,7 +234,6 @@ export default function PlayBoard() {
           ...previous,
           [color]: 0,
         }));
-
         updateExpired(color);
         setClockStarted(false);
       } else {
@@ -230,7 +247,6 @@ export default function PlayBoard() {
     return () => clearInterval(timer);
   }, [clockStarted, fen]);
 
-  // Stockfish response.
   const reply = useCallback(async () => {
     const currentGame = game.current;
 
@@ -240,7 +256,6 @@ export default function PlayBoard() {
     }
 
     const requestId = generation.current;
-
     setThinking(true);
     setEngineError("");
 
@@ -248,7 +263,6 @@ export default function PlayBoard() {
       engine.current ??= new Engine();
 
       const [skill, thinkTime] = LEVELS[level - 1];
-
       engine.current.option("Skill Level", skill);
 
       const result = await engine.current.play(
@@ -292,7 +306,6 @@ export default function PlayBoard() {
     } catch (error) {
       if (requestId === generation.current) {
         console.error("Stockfish move failed:", error);
-
         setEngineError(
           "The computer could not make a move. Please start a new game."
         );
@@ -304,7 +317,6 @@ export default function PlayBoard() {
     }
   }, [level, incrementSeconds]);
 
-  // Player move.
   const drop = (
     from: Square,
     to: Square,
@@ -325,12 +337,7 @@ export default function PlayBoard() {
 
     try {
       clockHistory.current.push({ ...clocksRef.current });
-
-      currentGame.move({
-        from,
-        to,
-        promotion,
-      });
+      currentGame.move({ from, to, promotion });
     } catch {
       clockHistory.current.pop();
       setSelectedSquare(from);
@@ -346,16 +353,13 @@ export default function PlayBoard() {
 
     setClockStarted(true);
     setFen(currentGame.fen());
-
     void reply();
 
     return true;
   };
 
-  // Start a new game.
   const start = (newSide: Color) => {
     generation.current++;
-
     game.current = new Chess();
 
     setSide(newSide);
@@ -363,17 +367,15 @@ export default function PlayBoard() {
     setFen(game.current.fen());
     setThinking(false);
     setEngineError("");
-
     resetClocks();
 
-    // When playing Black, Stockfish moves first.
+    // When playing Black, Stockfish makes the first move as White.
     if (newSide === "b") {
       setClockStarted(true);
       void reply();
     }
   };
 
-  // Undo.
   const undo = () => {
     const currentGame = game.current;
 
@@ -386,7 +388,6 @@ export default function PlayBoard() {
     }
 
     generation.current++;
-
     setThinking(false);
     setEngineError("");
 
@@ -395,7 +396,6 @@ export default function PlayBoard() {
 
     let snapshot = clockHistory.current.pop();
 
-    // Undo the previous player move as well.
     if (
       currentGame.history().length > 0 &&
       currentGame.turn() !== side
@@ -411,16 +411,13 @@ export default function PlayBoard() {
 
     setClockStarted(currentGame.history().length > 0);
     updateExpired(null);
-
     lastTick.current = Date.now();
-
     setFen(currentGame.fen());
   };
 
   const currentGame = game.current;
   const moveHistory = currentGame.history({ verbose: true });
 
-  // Captured pieces.
   const capturedByWhite = moveHistory.filter(
     (move) => move.color === "w" && move.captured
   );
@@ -431,7 +428,6 @@ export default function PlayBoard() {
 
   const lastMove = moveHistory[moveHistory.length - 1];
 
-  // King in check.
   const checkedKingSquare = currentGame.isCheck()
     ? currentGame
         .board()
@@ -443,29 +439,23 @@ export default function PlayBoard() {
         )?.square
     : undefined;
 
-  // Legal moves.
   const legalMoves = selectedSquare
-    ? currentGame.moves({
-        square: selectedSquare,
-        verbose: true,
-      })
+    ? currentGame.moves({ square: selectedSquare, verbose: true })
     : [];
 
   const customSquareStyles: Record<string, CSSProperties> = {};
 
-  // Last move highlight.
   if (lastMove) {
     customSquareStyles[lastMove.from] = {
-      backgroundColor: "rgba(217, 183, 110, 0.38)",
+      backgroundColor: "rgba(217, 183, 110, 0.40)",
     };
 
     customSquareStyles[lastMove.to] = {
       ...customSquareStyles[lastMove.to],
-      backgroundColor: "rgba(217, 183, 110, 0.55)",
+      backgroundColor: "rgba(217, 183, 110, 0.58)",
     };
   }
 
-  // Check highlight.
   if (checkedKingSquare) {
     customSquareStyles[checkedKingSquare] = {
       ...customSquareStyles[checkedKingSquare],
@@ -473,28 +463,25 @@ export default function PlayBoard() {
     };
   }
 
-  // Selected piece highlight.
   if (selectedSquare) {
     customSquareStyles[selectedSquare] = {
       ...customSquareStyles[selectedSquare],
       backgroundColor: "rgba(54, 214, 197, 0.38)",
-      boxShadow: "inset 0 0 0 3px rgba(54, 214, 197, 0.9)",
+      boxShadow: "inset 0 0 0 3px rgba(54, 214, 197, 0.95)",
     };
   }
 
-  // Legal destination indicators.
   for (const move of legalMoves) {
     const targetPiece = currentGame.get(move.to);
 
     customSquareStyles[move.to] = {
       ...customSquareStyles[move.to],
       backgroundImage: targetPiece
-        ? "radial-gradient(transparent 56%, rgba(7, 17, 31, 0.75) 58%, rgba(7, 17, 31, 0.75) 66%, transparent 68%)"
-        : "radial-gradient(rgba(7, 17, 31, 0.32) 18%, transparent 20%)",
+        ? "radial-gradient(transparent 56%, rgba(7,17,31,0.75) 58%, rgba(7,17,31,0.75) 66%, transparent 68%)"
+        : "radial-gradient(rgba(7,17,31,0.38) 18%, transparent 20%)",
     };
   }
 
-  // Select a square OR play a move by clicking its destination.
   const selectSquare = (square: Square) => {
     const current = game.current;
 
@@ -508,39 +495,21 @@ export default function PlayBoard() {
       return;
     }
 
-    if (selectedSquare) {
-      const possibleMoves = current.moves({
-        square: selectedSquare,
-        verbose: true,
-      });
-
-      const matchingMove = possibleMoves.find(
-        (move) => move.to === square
-      );
-
-      if (matchingMove) {
-        drop(
-          selectedSquare,
-          square,
-          (matchingMove.promotion as PromotionPiece | undefined) ?? "q"
-        );
-        return;
-      }
-    }
-
     const piece = current.get(square);
 
     if (piece && piece.color === side) {
-      setSelectedSquare(square);
+      setSelectedSquare((previous) =>
+        previous === square ? null : square
+      );
+    } else if (!piece) {
+      if (!selectedSquare) setSelectedSquare(null);
     } else {
       setSelectedSquare(null);
     }
   };
 
-  const finished =
-    currentGame.isGameOver() || timeExpired !== null;
+  const finished = currentGame.isGameOver() || timeExpired !== null;
 
-  // Game status.
   const status = timeExpired
     ? `Time out! ${timeExpired === "w" ? "White" : "Black"} loses on time.`
     : currentGame.isCheckmate()
@@ -564,7 +533,7 @@ export default function PlayBoard() {
     thinking ||
     moveHistory.length > 0;
 
-  const dangerStatus =
+  const statusIsDanger =
     Boolean(timeExpired) ||
     currentGame.isCheckmate() ||
     currentGame.isCheck();
@@ -573,218 +542,313 @@ export default function PlayBoard() {
     <Box
       sx={{
         minHeight: "100vh",
-        px: { xs: 1.5, sm: 3, md: 4 },
-        py: { xs: 3, md: 5 },
-        color: colors.text,
-        background:
-          "radial-gradient(circle at 10% 5%, rgba(25, 173, 166, 0.12), transparent 30%), #07111f",
+        width: "100%",
+        px: { xs: 1.5, sm: 2.5, md: 4 },
+        py: { xs: 3, sm: 4, md: 5 },
+        background: `
+          radial-gradient(ellipse at 15% 0%, rgba(32,169,159,0.12), transparent 36%),
+          radial-gradient(ellipse at 95% 85%, rgba(217,183,110,0.08), transparent 32%),
+          ${COLORS.background}
+        `,
       }}
     >
-      <Box sx={{ maxWidth: 1440, mx: "auto" }}>
+      <Box sx={{ maxWidth: 1320, mx: "auto" }}>
         {/* Page heading */}
-        <Box sx={{ mb: 3 }}>
+        <Box sx={{ mb: { xs: 3, md: 4 }, textAlign: "center" }}>
           <Typography
-            variant="overline"
             sx={{
-              color: colors.teal,
+              color: COLORS.gold,
+              fontSize: 11,
               fontWeight: 800,
-              letterSpacing: 3,
+              letterSpacing: "0.24em",
+              mb: 1,
             }}
           >
-            PLAY • THINK • IMPROVE
+            BRILLIMOVES ARENA
           </Typography>
 
           <Typography
-            variant="h3"
+            component="h1"
             sx={{
-              fontWeight: 900,
-              letterSpacing: -1.2,
-              fontSize: { xs: "2rem", md: "2.8rem" },
+              color: COLORS.text,
+              fontSize: { xs: "2rem", sm: "2.7rem", md: "3.2rem" },
+              fontWeight: 800,
+              letterSpacing: "-0.045em",
+              lineHeight: 1.1,
             }}
           >
             Play Chess
+            <Box component="span" sx={{ color: COLORS.teal }}>
+              .
+            </Box>
           </Typography>
 
-          <Typography sx={{ color: colors.muted, mt: 1 }}>
-            Challenge Stockfish and sharpen your game, one move at a time.
+          <Typography
+            sx={{
+              color: COLORS.muted,
+              mt: 1.2,
+              maxWidth: 560,
+              mx: "auto",
+              fontSize: { xs: 13, sm: 15 },
+              lineHeight: 1.7,
+            }}
+          >
+            Challenge Stockfish, sharpen your decisions, and make every move
+            count.
           </Typography>
         </Box>
 
+        {/* Main game layout */}
         <Box
           sx={{
             display: "grid",
             alignItems: "start",
-            gap: { xs: 2, md: 3 },
+            gap: { xs: 2.5, md: 3 },
             gridTemplateColumns: {
               xs: "minmax(0, 1fr)",
-              md: "minmax(0, 1.15fr) minmax(320px, 0.85fr)",
+              md: "minmax(0, 1.15fr) minmax(310px, 0.85fr)",
             },
           }}
         >
-          {/* Chessboard */}
+          {/* Chessboard panel */}
           <Paper
             elevation={0}
             sx={{
               ...panelSx,
               width: "100%",
-              maxWidth: 760,
+              maxWidth: 720,
               mx: "auto",
-              p: { xs: 1, sm: 2 },
+              p: { xs: 1.5, sm: 2.5, md: 3 },
               overflow: "hidden",
             }}
           >
-            <Stack spacing={1.5}>
-              <Box sx={{ px: 0.5, pt: 0.25 }}>
-                <Typography variant="h6" fontWeight={800}>
-                  Play vs Stockfish
-                </Typography>
+            <Stack spacing={2}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 1,
+                  flexWrap: "wrap",
+                }}
+              >
+                <Box>
+                  <Typography sx={sectionTitleSx} variant="h6">
+                    The Board
+                  </Typography>
+                  <Typography
+                    sx={{ color: COLORS.muted, fontSize: 12, mt: 0.3 }}
+                  >
+                    Play against Stockfish
+                  </Typography>
+                </Box>
 
-                <Typography
-                  variant="body2"
-                  sx={{ color: colors.muted }}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.8,
+                    px: 1.3,
+                    py: 0.7,
+                    borderRadius: 10,
+                    bgcolor: "rgba(54,214,197,0.09)",
+                    border: `1px solid ${COLORS.border}`,
+                  }}
                 >
-                  Select a piece to see legal moves, or drag it to a square.
-                </Typography>
+                  <Box
+                    sx={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: "50%",
+                      bgcolor: thinking ? COLORS.gold : COLORS.teal,
+                      boxShadow: `0 0 10px ${thinking ? COLORS.gold : COLORS.teal}`,
+                    }}
+                  />
+                  <Typography
+                    sx={{
+                      color: thinking ? COLORS.gold : COLORS.teal,
+                      fontSize: 10,
+                      fontWeight: 800,
+                      letterSpacing: "0.1em",
+                    }}
+                  >
+                    {thinking ? "ENGINE THINKING" : "READY TO PLAY"}
+                  </Typography>
+                </Box>
               </Box>
 
               <Box
                 sx={{
                   width: "100%",
                   mx: "auto",
-                  overflow: "hidden",
-                  borderRadius: 2,
-                  boxShadow: "0 12px 35px rgba(0,0,0,0.25)",
+                  p: { xs: 0.7, sm: 1 },
+                  borderRadius: 2.5,
+                  border: "1px solid rgba(217,183,110,0.22)",
+                  background:
+                    "linear-gradient(145deg, rgba(217,183,110,0.12), rgba(54,214,197,0.04))",
+                  boxShadow:
+                    "0 0 0 5px rgba(54,214,197,0.025), 0 18px 45px rgba(0,0,0,0.3)",
                 }}
               >
-                <Chessboard
-                  position={fen}
-                  boardOrientation={side === "w" ? "white" : "black"}
-                  customSquareStyles={customSquareStyles}
-                  customLightSquareStyle={{
-                    backgroundColor: "#dce9e7",
+                <Box
+                  sx={{
+                    width: "100%",
+                    overflow: "hidden",
+                    borderRadius: 1,
+                    lineHeight: 0,
+                    "& > div": {
+                      width: "100%",
+                    },
                   }}
-                  customDarkSquareStyle={{
-                    backgroundColor: "#397f7c",
-                  }}
-                  onSquareClick={(square) => selectSquare(square)}
-                  onPieceDragBegin={(_piece, sourceSquare) => {
-                    const piece = game.current.get(sourceSquare);
-
-                    if (piece && piece.color === side) {
-                      setSelectedSquare(sourceSquare);
+                >
+                  <Chessboard
+                    position={fen}
+                    boardOrientation={side === "w" ? "white" : "black"}
+                    customSquareStyles={customSquareStyles}
+                    customDarkSquareStyle={{ backgroundColor: "#557c76" }}
+                    customLightSquareStyle={{ backgroundColor: "#e4e4d7" }}
+                    onSquareClick={(square) => selectSquare(square)}
+                    onPieceDragBegin={(_piece, sourceSquare) => {
+                      const piece = game.current.get(sourceSquare);
+                      if (piece && piece.color === side) {
+                        setSelectedSquare(sourceSquare);
+                      }
+                    }}
+                    onPieceDrop={(sourceSquare, targetSquare) =>
+                      drop(sourceSquare, targetSquare)
                     }
-                  }}
-                  onPieceDrop={(sourceSquare, targetSquare) =>
-                    drop(sourceSquare, targetSquare)
-                  }
-                  onPromotionCheck={(sourceSquare, targetSquare, piece) =>
-                    ((piece === "wP" &&
-                      sourceSquare[1] === "7" &&
-                      targetSquare[1] === "8") ||
-                      (piece === "bP" &&
-                        sourceSquare[1] === "2" &&
-                        targetSquare[1] === "1")) &&
-                    Math.abs(
-                      sourceSquare.charCodeAt(0) -
-                        targetSquare.charCodeAt(0)
-                    ) <= 1
-                  }
-                  onPromotionPieceSelect={(
-                    piece,
-                    promoteFromSquare,
-                    promoteToSquare
-                  ) => {
-                    if (
-                      !piece ||
-                      !promoteFromSquare ||
-                      !promoteToSquare
-                    ) {
-                      return false;
+                    onPromotionCheck={(sourceSquare, targetSquare, piece) =>
+                      ((piece === "wP" &&
+                        sourceSquare[1] === "7" &&
+                        targetSquare[1] === "8") ||
+                        (piece === "bP" &&
+                          sourceSquare[1] === "2" &&
+                          targetSquare[1] === "1")) &&
+                      Math.abs(
+                        sourceSquare.charCodeAt(0) -
+                          targetSquare.charCodeAt(0)
+                      ) <= 1
                     }
-
-                    const promotion = piece[1].toLowerCase();
-
-                    if (
-                      promotion !== "q" &&
-                      promotion !== "r" &&
-                      promotion !== "b" &&
-                      promotion !== "n"
-                    ) {
-                      return false;
-                    }
-
-                    return drop(
+                    onPromotionPieceSelect={(
+                      piece,
                       promoteFromSquare,
-                      promoteToSquare,
-                      promotion as PromotionPiece
-                    );
-                  }}
-                />
+                      promoteToSquare
+                    ) => {
+                      if (
+                        !piece ||
+                        !promoteFromSquare ||
+                        !promoteToSquare
+                      ) {
+                        return false;
+                      }
+
+                      const promotion = piece[1].toLowerCase();
+
+                      if (
+                        promotion !== "q" &&
+                        promotion !== "r" &&
+                        promotion !== "b" &&
+                        promotion !== "n"
+                      ) {
+                        return false;
+                      }
+
+                      return drop(
+                        promoteFromSquare,
+                        promoteToSquare,
+                        promotion
+                      );
+                    }}
+                  />
+                </Box>
+              </Box>
+
+              <Box
+                sx={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 1,
+                  flexWrap: "wrap",
+                }}
+              >
+                <Typography sx={{ color: COLORS.muted, fontSize: 11 }}>
+                  {side === "w" ? "Playing as White" : "Playing as Black"}
+                </Typography>
+                <Typography sx={{ color: COLORS.gold, fontSize: 11 }}>
+                  {moveHistory.length} moves played
+                </Typography>
               </Box>
 
               <Typography
-                variant="caption"
-                sx={{ color: colors.muted, px: 0.5 }}
+                sx={{
+                  color: COLORS.muted,
+                  fontSize: 11,
+                  lineHeight: 1.7,
+                }}
               >
-                Gold highlights show the last move. Red marks a king in
-                check. Teal marks your selected piece.
+                Select a piece to see its legal moves, or drag it to a square.
+                Gold highlights show the previous move; red highlights show
+                check.
               </Typography>
             </Stack>
           </Paper>
 
-          {/* Game controls */}
+          {/* Game controls panel */}
           <Paper
             elevation={0}
             sx={{
               ...panelSx,
-              p: { xs: 2, sm: 2.5 },
               minWidth: 0,
+              p: { xs: 2, sm: 2.5, md: 3 },
             }}
           >
-            <Stack spacing={2.25}>
+            <Stack spacing={2.3}>
               <Box>
                 <Typography
-                  variant="overline"
                   sx={{
-                    color: colors.gold,
+                    color: COLORS.gold,
+                    fontSize: 10,
                     fontWeight: 800,
-                    letterSpacing: 2,
+                    letterSpacing: "0.2em",
+                    mb: 0.7,
                   }}
                 >
-                  BRILLIMOVES ARENA
+                  GAME MANAGEMENT
                 </Typography>
 
-                <Typography variant="h5" fontWeight={900}>
+                <Typography variant="h5" sx={sectionTitleSx}>
                   Game Controls
                 </Typography>
 
                 <Typography
-                  variant="body2"
-                  sx={{ color: colors.muted, mt: 0.5 }}
+                  sx={{ color: COLORS.muted, fontSize: 12, mt: 0.5 }}
                 >
-                  Configure your match and track every move.
+                  Configure your match and track the game.
                 </Typography>
               </Box>
 
-              {/* Game status */}
-              <Paper
-                elevation={0}
+              {/* Status */}
+              <Box
                 sx={{
-                  p: 1.75,
-                  borderRadius: 2,
-                  border: dangerStatus
-                    ? "1px solid rgba(255, 99, 99, 0.4)"
-                    : `1px solid ${colors.border}`,
-                  backgroundColor: dangerStatus
-                    ? "rgba(239, 68, 68, 0.09)"
-                    : "rgba(54, 214, 197, 0.07)",
+                  p: 1.7,
+                  borderRadius: 2.5,
+                  border: `1px solid ${
+                    statusIsDanger
+                      ? "rgba(248,113,113,0.35)"
+                      : COLORS.border
+                  }`,
+                  background: statusIsDanger
+                    ? "rgba(248,113,113,0.08)"
+                    : "rgba(54,214,197,0.06)",
                 }}
               >
                 <Typography
-                  variant="caption"
                   sx={{
-                    color: colors.muted,
-                    display: "block",
+                    color: COLORS.muted,
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: "0.12em",
                     mb: 0.5,
                   }}
                 >
@@ -793,34 +857,47 @@ export default function PlayBoard() {
 
                 <Typography
                   aria-live="polite"
-                  fontWeight={800}
                   sx={{
-                    color: dangerStatus ? "#ff8585" : colors.teal,
+                    color: statusIsDanger ? COLORS.danger : COLORS.teal,
+                    fontWeight: 800,
+                    fontSize: 14,
                   }}
                 >
                   {status}
                 </Typography>
-              </Paper>
+              </Box>
 
               {engineError && (
-                <Typography color="error" role="alert">
+                <Typography
+                  role="alert"
+                  sx={{
+                    color: COLORS.danger,
+                    fontSize: 12,
+                    lineHeight: 1.6,
+                  }}
+                >
                   {engineError}
                 </Typography>
               )}
 
-              <Divider sx={{ borderColor: "rgba(255,255,255,0.09)" }} />
+              <Divider sx={{ borderColor: COLORS.border }} />
 
               {/* Chess clock settings */}
               <Box>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={800}
-                  sx={{ mb: 1.5 }}
-                >
+                <Typography sx={sectionTitleSx} variant="subtitle1">
                   Chess Clock
                 </Typography>
 
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <Typography
+                  sx={{ color: COLORS.muted, fontSize: 11, mt: 0.4, mb: 1.5 }}
+                >
+                  Set the starting time and increment.
+                </Typography>
+
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.2}
+                >
                   <TextField
                     label="Minutes per player"
                     type="number"
@@ -875,16 +952,15 @@ export default function PlayBoard() {
                 </Stack>
 
                 <Typography
-                  variant="caption"
                   sx={{
-                    color: colors.muted,
-                    display: "block",
-                    mt: 1,
+                    color: COLORS.muted,
+                    fontSize: 10,
                     lineHeight: 1.6,
+                    mt: 1,
                   }}
                 >
-                  Increment is added to a player's clock after each completed
-                  move. Start a new game to change settings once play begins.
+                  Increment is added after each completed move. Start a new
+                  game to change settings once play begins.
                 </Typography>
               </Box>
 
@@ -893,7 +969,7 @@ export default function PlayBoard() {
                 sx={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr",
-                  gap: 1.25,
+                  gap: 1.2,
                 }}
               >
                 {(["w", "b"] as Color[]).map((color) => {
@@ -902,46 +978,49 @@ export default function PlayBoard() {
                     clockStarted &&
                     currentGame.turn() === color;
 
-                  const label = color === side ? "You" : "Stockfish";
+                  const label =
+                    color === side ? "You" : "Stockfish";
 
                   return (
-                    <Paper
+                    <Box
                       key={color}
-                      elevation={0}
                       sx={{
-                        p: { xs: 1.25, sm: 1.5 },
+                        p: { xs: 1.3, sm: 1.6 },
                         textAlign: "center",
-                        borderRadius: 2,
-                        border: isActive
-                          ? `1px solid ${colors.teal}`
-                          : "1px solid rgba(255,255,255,0.1)",
-                        borderWidth: isActive ? 2 : 1,
-                        backgroundColor: isActive
+                        borderRadius: 2.5,
+                        border: `1px solid ${
+                          isActive ? COLORS.teal : COLORS.border
+                        }`,
+                        background: isActive
                           ? "rgba(54,214,197,0.09)"
-                          : "rgba(255,255,255,0.025)",
-                        transition: "all 150ms ease",
+                          : "rgba(7,17,31,0.35)",
+                        boxShadow: isActive
+                          ? "0 0 20px rgba(54,214,197,0.07)"
+                          : "none",
+                        transition: "all 180ms ease",
                       }}
                     >
                       <Typography
-                        variant="body2"
-                        sx={{ color: colors.muted }}
+                        sx={{
+                          color: COLORS.muted,
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
                       >
-                        {label} ({color === "w" ? "White" : "Black"})
+                        {label} · {color === "w" ? "White" : "Black"}
                       </Typography>
 
                       <Typography
-                        variant="h4"
-                        fontWeight={900}
                         sx={{
-                          fontVariantNumeric: "tabular-nums",
-                          fontSize: {
-                            xs: "1.8rem",
-                            sm: "2.125rem",
-                          },
                           color:
                             clocks[color] <= 10
-                              ? "#ff8585"
-                              : colors.text,
+                              ? COLORS.danger
+                              : COLORS.text,
+                          fontSize: { xs: "1.6rem", sm: "1.9rem" },
+                          fontWeight: 800,
+                          fontVariantNumeric: "tabular-nums",
+                          letterSpacing: "-0.04em",
+                          mt: 0.3,
                         }}
                       >
                         {formatTime(clocks[color])}
@@ -949,37 +1028,46 @@ export default function PlayBoard() {
 
                       {isActive && (
                         <Typography
-                          variant="caption"
-                          sx={{ color: colors.teal, fontWeight: 700 }}
+                          sx={{
+                            color: COLORS.teal,
+                            fontSize: 9,
+                            fontWeight: 800,
+                            letterSpacing: "0.13em",
+                            mt: 0.2,
+                          }}
                         >
                           RUNNING
                         </Typography>
                       )}
-                    </Paper>
+                    </Box>
                   );
                 })}
               </Box>
 
-              <Divider sx={{ borderColor: "rgba(255,255,255,0.09)" }} />
+              <Divider sx={{ borderColor: COLORS.border }} />
 
-              {/* Stockfish difficulty */}
+              {/* Difficulty */}
               <Box>
                 <Box
                   sx={{
                     display: "flex",
                     justifyContent: "space-between",
+                    alignItems: "center",
                     gap: 1,
                   }}
                 >
-                  <Typography variant="body2" fontWeight={700}>
+                  <Typography sx={sectionTitleSx} variant="subtitle2">
                     Stockfish Difficulty
                   </Typography>
 
                   <Typography
-                    variant="body2"
-                    sx={{ color: colors.teal, fontWeight: 800 }}
+                    sx={{
+                      color: COLORS.gold,
+                      fontWeight: 800,
+                      fontSize: 12,
+                    }}
                   >
-                    Level {level} / 8
+                    Level {level}/8
                   </Typography>
                 </Box>
 
@@ -993,25 +1081,33 @@ export default function PlayBoard() {
                   onChange={(_, value) => setLevel(value as number)}
                   aria-label="Stockfish difficulty"
                   sx={{
-                    color: colors.teal,
+                    color: COLORS.teal,
+                    mt: 1,
+                    "& .MuiSlider-thumb": {
+                      bgcolor: COLORS.teal,
+                      boxShadow: "0 0 0 5px rgba(54,214,197,0.12)",
+                    },
+                    "& .MuiSlider-track": {
+                      border: "none",
+                    },
+                    "& .MuiSlider-rail": {
+                      bgcolor: "rgba(154,172,194,0.2)",
+                    },
                     "& .MuiSlider-mark": {
-                      backgroundColor: "rgba(255,255,255,0.35)",
+                      bgcolor: COLORS.muted,
                     },
                     "& .MuiSlider-markLabel": {
-                      color: colors.muted,
+                      color: COLORS.muted,
+                      fontSize: 9,
                     },
                   }}
                 />
               </Box>
 
               {/* Game buttons */}
-              <Stack
-                direction="row"
-                spacing={1}
-                flexWrap="wrap"
-                useFlexGap
-              >
+              <Stack spacing={1}>
                 <Button
+                  fullWidth
                   variant="contained"
                   disabled={thinking}
                   onClick={() => start("w")}
@@ -1020,171 +1116,199 @@ export default function PlayBoard() {
                   New Game as White
                 </Button>
 
-                <Button
-                  variant="outlined"
-                  disabled={thinking}
-                  onClick={() => start("b")}
-                  sx={outlinedButtonSx}
-                >
-                  Play as Black
-                </Button>
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    disabled={thinking}
+                    onClick={() => start("b")}
+                    sx={outlinedButtonSx}
+                  >
+                    Play as Black
+                  </Button>
 
-                <Button
-                  variant="outlined"
-                  disabled={
-                    thinking ||
-                    moveHistory.length === 0 ||
-                    finished
-                  }
-                  onClick={undo}
-                  sx={outlinedButtonSx}
-                >
-                  Undo
-                </Button>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    disabled={
+                      thinking ||
+                      moveHistory.length === 0 ||
+                      finished
+                    }
+                    onClick={undo}
+                    sx={outlinedButtonSx}
+                  >
+                    Undo
+                  </Button>
+                </Stack>
               </Stack>
 
-              <Divider sx={{ borderColor: "rgba(255,255,255,0.09)" }} />
+              <Divider sx={{ borderColor: COLORS.border }} />
 
               {/* Captured pieces */}
               <Box>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={800}
-                  sx={{ mb: 1 }}
-                >
+                <Typography sx={sectionTitleSx} variant="subtitle2">
                   Captured Pieces
-                </Typography>
-
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 1.5,
-                    mb: 1,
-                    borderRadius: 2,
-                    backgroundColor: "rgba(255,255,255,0.035)",
-                    border: "1px solid rgba(255,255,255,0.07)",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{ color: colors.muted }}
-                  >
-                    Captured by White
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontSize: 28,
-                      minHeight: 36,
-                      color: colors.text,
-                    }}
-                  >
-                    {capturedByWhite.length
-                      ? capturedByWhite
-                          .map(
-                            (move) =>
-                              PIECE_SYMBOLS[move.captured!] ?? ""
-                          )
-                          .join(" ")
-                      : "—"}
-                  </Typography>
-                </Paper>
-
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 1.5,
-                    borderRadius: 2,
-                    backgroundColor: "rgba(255,255,255,0.035)",
-                    border: "1px solid rgba(255,255,255,0.07)",
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{ color: colors.muted }}
-                  >
-                    Captured by Black
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontSize: 28,
-                      minHeight: 36,
-                      color: colors.text,
-                    }}
-                  >
-                    {capturedByBlack.length
-                      ? capturedByBlack
-                          .map(
-                            (move) =>
-                              PIECE_SYMBOLS[
-                                move.captured!.toUpperCase()
-                              ] ?? ""
-                          )
-                          .join(" ")
-                      : "—"}
-                  </Typography>
-                </Paper>
-              </Box>
-
-              <Divider sx={{ borderColor: "rgba(255,255,255,0.09)" }} />
-
-              {/* Move history */}
-              <Box>
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={800}
-                  sx={{ mb: 1.25 }}
-                >
-                  Move History
                 </Typography>
 
                 <Box
                   sx={{
-                    maxHeight: 260,
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 1,
+                    mt: 1.2,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      p: 1.2,
+                      borderRadius: 2,
+                      bgcolor: "rgba(7,17,31,0.35)",
+                      border: `1px solid ${COLORS.border}`,
+                    }}
+                  >
+                    <Typography
+                      sx={{ color: COLORS.muted, fontSize: 10, mb: 0.5 }}
+                    >
+                      Captured by White
+                    </Typography>
+
+                    <Typography
+                      sx={{
+                        color: COLORS.text,
+                        fontSize: 23,
+                        minHeight: 30,
+                        letterSpacing: 1,
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {capturedByWhite.length
+                        ? capturedByWhite
+                            .map(
+                              (move) =>
+                                PIECE_SYMBOLS[move.captured!] ?? ""
+                            )
+                            .join(" ")
+                        : "—"}
+                    </Typography>
+                  </Box>
+
+                  <Box
+                    sx={{
+                      p: 1.2,
+                      borderRadius: 2,
+                      bgcolor: "rgba(7,17,31,0.35)",
+                      border: `1px solid ${COLORS.border}`,
+                    }}
+                  >
+                    <Typography
+                      sx={{ color: COLORS.muted, fontSize: 10, mb: 0.5 }}
+                    >
+                      Captured by Black
+                    </Typography>
+
+                    <Typography
+                      sx={{
+                        color: COLORS.text,
+                        fontSize: 23,
+                        minHeight: 30,
+                        letterSpacing: 1,
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {capturedByBlack.length
+                        ? capturedByBlack
+                            .map(
+                              (move) =>
+                                PIECE_SYMBOLS[
+                                  move.captured!.toUpperCase()
+                                ] ?? ""
+                            )
+                            .join(" ")
+                        : "—"}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+
+              <Divider sx={{ borderColor: COLORS.border }} />
+
+              {/* Move history */}
+              <Box>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    mb: 1,
+                  }}
+                >
+                  <Typography sx={sectionTitleSx} variant="subtitle2">
+                    Move History
+                  </Typography>
+
+                  <Typography sx={{ color: COLORS.gold, fontSize: 10 }}>
+                    {moveHistory.length} moves
+                  </Typography>
+                </Box>
+
+                <Box
+                  sx={{
+                    maxHeight: 240,
                     overflowY: "auto",
-                    backgroundColor: "rgba(3, 12, 23, 0.55)",
+                    bgcolor: "rgba(7,17,31,0.45)",
                     p: 1,
                     borderRadius: 2,
-                    border: "1px solid rgba(255,255,255,0.09)",
+                    border: `1px solid ${COLORS.border}`,
+                    "&::-webkit-scrollbar": {
+                      width: 5,
+                    },
+                    "&::-webkit-scrollbar-thumb": {
+                      bgcolor: "rgba(54,214,197,0.35)",
+                      borderRadius: 10,
+                    },
                   }}
                 >
                   {moveHistory.length === 0 ? (
                     <Typography
-                      variant="body2"
-                      sx={{ color: colors.muted, p: 1 }}
+                      sx={{
+                        color: COLORS.muted,
+                        fontSize: 11,
+                        textAlign: "center",
+                        py: 2,
+                      }}
                     >
-                      No moves yet. Start a new game to begin.
+                      Your moves will appear here.
                     </Typography>
                   ) : (
                     moveHistory.map((move, index) =>
                       index % 2 === 0 ? (
-                        <Stack
+                        <Box
                           key={`${move.from}-${move.to}-${index}`}
-                          direction="row"
-                          spacing={2}
                           sx={{
-                            py: 0.85,
+                            display: "grid",
+                            gridTemplateColumns: "30px 1fr 1fr",
+                            gap: 1,
+                            alignItems: "center",
+                            py: 0.8,
                             px: 1,
                             borderRadius: 1,
-                            backgroundColor:
+                            bgcolor:
                               Math.floor(index / 2) % 2 === 0
-                                ? "rgba(255,255,255,0.045)"
+                                ? "rgba(54,214,197,0.055)"
                                 : "transparent",
                           }}
                         >
                           <Typography
-                            sx={{
-                              width: 32,
-                              color: colors.muted,
-                            }}
+                            sx={{ color: COLORS.muted, fontSize: 11 }}
                           >
                             {Math.floor(index / 2) + 1}.
                           </Typography>
 
                           <Typography
                             sx={{
-                              minWidth: 50,
+                              color: COLORS.text,
+                              fontSize: 12,
                               fontWeight: 700,
                             }}
                           >
@@ -1193,24 +1317,22 @@ export default function PlayBoard() {
 
                           <Typography
                             sx={{
-                              minWidth: 50,
-                              color: colors.teal,
+                              color: COLORS.teal,
+                              fontSize: 12,
                               fontWeight: 700,
                             }}
                           >
                             {moveHistory[index + 1]?.san ?? ""}
                           </Typography>
-                        </Stack>
+                        </Box>
                       ) : null
                     )
                   )}
                 </Box>
               </Box>
 
-              {/* Play again */}
               {finished && (
                 <Button
-                  fullWidth
                   variant="contained"
                   onClick={() => start(side)}
                   sx={tealButtonSx}
@@ -1220,15 +1342,15 @@ export default function PlayBoard() {
               )}
 
               <Typography
-                variant="caption"
                 sx={{
-                  color: "#71869e",
+                  color: COLORS.muted,
+                  fontSize: 10,
                   lineHeight: 1.7,
                 }}
               >
-                Select a piece to show legal moves. Dots indicate empty
-                destinations and rings indicate captures. You can also drag
-                pieces to move them.
+                Gold squares show the last move. Red marks a king in check.
+                Select a piece to show legal moves: dots are empty destinations
+                and rings mark captures.
               </Typography>
             </Stack>
           </Paper>
