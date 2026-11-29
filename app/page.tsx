@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 
 const tools = [
@@ -46,7 +45,7 @@ export default function HomePage() {
         <div className="hero-copy">
           <p className="eyebrow">
             <span className="eyebrow-line" />
-            A practical space to improve at chess
+            ENGINE-POWERED CHESS STUDIO
           </p>
 
           <h1>
@@ -71,8 +70,16 @@ export default function HomePage() {
             </Link>
           </div>
 
+          <div className="hero-proof" aria-label="BrilliMoves features">
+            <span><strong>01</strong> Play vs Stockfish</span>
+            <i />
+            <span><strong>02</strong> Analyse every move</span>
+            <i />
+            <span><strong>03</strong> Train tactics</span>
+          </div>
+
           <p className="hero-note">
-            No account required for this local demo.
+            Your chess workspace. One move at a time.
           </p>
         </div>
 
@@ -81,8 +88,10 @@ export default function HomePage() {
           aria-label="Illustration of a chessboard in the starting position"
         >
           <div className="board-topline">
-            <span>THE BOARD</span>
-            <span>WHITE TO MOVE</span>
+            <span>LIVE POSITION</span>
+            <span className="board-live">
+              <i className="status-dot" /> WHITE TO MOVE
+            </span>
           </div>
 
           <div className="chessboard">
@@ -106,9 +115,9 @@ export default function HomePage() {
 
           <div className="board-bottomline">
             <span>
-              <i className="status-dot" /> Ready when you are
+              <i className="status-dot" /> Board ready
             </span>
-            <span>01 - 64</span>
+            <span>64 SQUARES · INFINITE POSSIBILITIES</span>
           </div>
         </div>
       </section>
