@@ -276,7 +276,7 @@ export default function AnalysisBoard() {
     arrows.push([
       bestUci.slice(0, 2) as Square,
       bestUci.slice(2, 4) as Square,
-      "#2e9e4f",
+      "#36d6c5",
     ]);
   }
 
@@ -431,7 +431,7 @@ export default function AnalysisBoard() {
                     borderRadius: "10px",
                     backgroundColor: "#0d1b2d",
                     "& fieldset": {
-                      borderColor: "#dfe5dc",
+                      borderColor: "rgba(151, 183, 210, 0.24)",
                     },
                     "&:hover fieldset": {
                       borderColor: "#397d82",
@@ -452,7 +452,7 @@ export default function AnalysisBoard() {
                   minWidth: { xs: "100%", sm: 125 },
                   backgroundColor: "#36d6c5",
                   "&:hover": {
-                    backgroundColor: "#274535",
+                    backgroundColor: "#168e88",
                   },
                 }}
               >
@@ -579,6 +579,8 @@ export default function AnalysisBoard() {
                       position={fens[ply]}
                       arePiecesDraggable={false}
                       boardOrientation={flip ? "black" : "white"}
+                      customLightSquareStyle={{ backgroundColor: "#d8e7e8" }}
+                      customDarkSquareStyle={{ backgroundColor: "#397d82" }}
                       customArrows={arrows}
                     />
                   </Box>
@@ -630,7 +632,7 @@ export default function AnalysisBoard() {
                       width: 9,
                       height: 9,
                       borderRadius: "50%",
-                      backgroundColor: "#2e9e4f",
+                      backgroundColor: "#36d6c5",
                     }}
                   />
                   <Typography variant="caption" color="text.secondary">
@@ -815,7 +817,7 @@ export default function AnalysisBoard() {
                       p: 1.5,
                       borderRadius: "10px",
                       backgroundColor: "#0a1728",
-                      border: "1px solid #e7ece4",
+                      border: "1px solid rgba(151, 183, 210, 0.16)",
                     }}
                   >
                     <Typography
@@ -1071,7 +1073,7 @@ export default function AnalysisBoard() {
                         : "#9aacc2",
                     backgroundColor: active ? "#36d6c5" : "transparent",
                     "&:hover": {
-                      backgroundColor: active ? "#274535" : "rgba(54, 214, 197, 0.12)",
+                      backgroundColor: active ? "#168e88" : "rgba(54, 214, 197, 0.12)",
                     },
                   }}
                 >
@@ -1142,7 +1144,7 @@ export default function AnalysisBoard() {
                 ml: { xs: 0, sm: "auto" },
                 backgroundColor: "#36d6c5",
                 "&:hover": {
-                  backgroundColor: "#274535",
+                  backgroundColor: "#168e88",
                 },
               }}
             >
