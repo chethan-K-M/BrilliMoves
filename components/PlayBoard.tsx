@@ -485,6 +485,7 @@ export default function PlayBoard() {
   const selectSquare = (square: Square) => {
     const current = game.current;
 
+    // Prevent moves when the game cannot accept input.
     if (
       thinking ||
       current.isGameOver() ||
@@ -497,15 +498,35 @@ export default function PlayBoard() {
 
     const piece = current.get(square);
 
+    // If a piece is already selected, try moving it to the newly clicked square.
+    if (selectedSquare) {
+      const movesFromSelected = current.moves({
+        square: selectedSquare,
+        verbose: true,
+      });
+
+      const matchingMove = movesFromSelected.find(
+        (move) => move.to === square
+      );
+
+      if (matchingMove) {
+        // Execute the move using the existing drop handler.
+        // Click-based pawn promotion defaults to queen.
+        drop(selectedSquare, square, "q");
+        return;
+      }
+    }
+
+    // Select a piece belonging to the player's side.
     if (piece && piece.color === side) {
       setSelectedSquare((previous) =>
         previous === square ? null : square
       );
-    } else if (!piece) {
-      if (!selectedSquare) setSelectedSquare(null);
-    } else {
-      setSelectedSquare(null);
+      return;
     }
+
+    // Clear selection when an invalid square is clicked.
+    setSelectedSquare(null);
   };
 
   const finished = currentGame.isGameOver() || timeExpired !== null;
@@ -1091,267 +1112,93 @@ export default function PlayBoard() {
                       border: "none",
                     },
                     "& .MuiSlider-rail": {
-                      bgcolor: "rgba(154,172,194,0.2)",
-                    },
-                    "& .MuiSlider-mark": {
-                      bgcolor: COLORS.muted,
-                    },
-                    "& .MuiSlider-markLabel": {
-                      color: COLORS.muted,
-                      fontSize: 9,
+                      bgcolor: "rgba(154,172,194,0.22)",
                     },
                   }}
                 />
               </Box>
 
-              {/* Game buttons */}
-              <Stack spacing={1}>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  disabled={thinking}
-                  onClick={() => start("w")}
-                  sx={tealButtonSx}
-                >
-                  New Game as White
-                </Button>
+              <Divider sx={{ borderColor: COLORS.border }} />
 
-                <Stack direction="row" spacing={1}>
+              {/* Side & Match Actions */}
+              <Stack spacing={1.2}>
+                <Stack direction="row" spacing={1.2}>
+                  <Button
+                    fullWidth
+                    onClick={() => start("w")}
+                    sx={side === "w" ? tealButtonSx : outlinedButtonSx}
+                    variant={side === "w" ? "contained" : "outlined"}
+                  >
+                    Play White
+                  </Button>
+                  <Button
+                    fullWidth
+                    onClick={() => start("b")}
+                    sx={side === "b" ? tealButtonSx : outlinedButtonSx}
+                    variant={side === "b" ? "contained" : "outlined"}
+                  >
+                    Play Black
+                  </Button>
+                </Stack>
+
+                <Stack direction="row" spacing={1.2}>
                   <Button
                     fullWidth
                     variant="outlined"
-                    disabled={thinking}
-                    onClick={() => start("b")}
+                    onClick={() => start(side)}
                     sx={outlinedButtonSx}
                   >
-                    Play as Black
+                    New Game
                   </Button>
-
                   <Button
                     fullWidth
                     variant="outlined"
                     disabled={
-                      thinking ||
-                      moveHistory.length === 0 ||
-                      finished
+                      thinking || moveHistory.length === 0 || Boolean(timeExpired)
                     }
                     onClick={undo}
                     sx={outlinedButtonSx}
                   >
-                    Undo
+                    Undo Move
                   </Button>
                 </Stack>
               </Stack>
 
-              <Divider sx={{ borderColor: COLORS.border }} />
-
-              {/* Captured pieces */}
-              <Box>
-                <Typography sx={sectionTitleSx} variant="subtitle2">
-                  Captured Pieces
-                </Typography>
-
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 1,
-                    mt: 1.2,
-                  }}
-                >
-                  <Box
-                    sx={{
-                      p: 1.2,
-                      borderRadius: 2,
-                      bgcolor: "rgba(7,17,31,0.35)",
-                      border: `1px solid ${COLORS.border}`,
-                    }}
-                  >
-                    <Typography
-                      sx={{ color: COLORS.muted, fontSize: 10, mb: 0.5 }}
-                    >
-                      Captured by White
+              {/* Captured Pieces */}
+              {(capturedByWhite.length > 0 || capturedByBlack.length > 0) && (
+                <>
+                  <Divider sx={{ borderColor: COLORS.border }} />
+                  <Stack spacing={1}>
+                    <Typography sx={sectionTitleSx} variant="subtitle2">
+                      Captured Pieces
                     </Typography>
 
-                    <Typography
-                      sx={{
-                        color: COLORS.text,
-                        fontSize: 23,
-                        minHeight: 30,
-                        letterSpacing: 1,
-                        wordBreak: "break-word",
-                      }}
-                    >
-                      {capturedByWhite.length
-                        ? capturedByWhite
-                            .map(
-                              (move) =>
-                                PIECE_SYMBOLS[move.captured!] ?? ""
-                            )
-                            .join(" ")
-                        : "—"}
-                    </Typography>
-                  </Box>
+                    <Box sx={{ fontSize: 18, lineHeight: 1.4 }}>
+                      <Typography
+                        component="span"
+                        sx={{ color: COLORS.muted, fontSize: 11, mr: 1 }}
+                      >
+                        White:
+                      </Typography>
+                      {capturedByWhite.map((m, i) => (
+                        <span key={i}>{PIECE_SYMBOLS[m.captured!]}</span>
+                      ))}
+                    </Box>
 
-                  <Box
-                    sx={{
-                      p: 1.2,
-                      borderRadius: 2,
-                      bgcolor: "rgba(7,17,31,0.35)",
-                      border: `1px solid ${COLORS.border}`,
-                    }}
-                  >
-                    <Typography
-                      sx={{ color: COLORS.muted, fontSize: 10, mb: 0.5 }}
-                    >
-                      Captured by Black
-                    </Typography>
-
-                    <Typography
-                      sx={{
-                        color: COLORS.text,
-                        fontSize: 23,
-                        minHeight: 30,
-                        letterSpacing: 1,
-                        wordBreak: "break-word",
-                      }}
-                    >
-                      {capturedByBlack.length
-                        ? capturedByBlack
-                            .map(
-                              (move) =>
-                                PIECE_SYMBOLS[
-                                  move.captured!.toUpperCase()
-                                ] ?? ""
-                            )
-                            .join(" ")
-                        : "—"}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Box>
-
-              <Divider sx={{ borderColor: COLORS.border }} />
-
-              {/* Move history */}
-              <Box>
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    mb: 1,
-                  }}
-                >
-                  <Typography sx={sectionTitleSx} variant="subtitle2">
-                    Move History
-                  </Typography>
-
-                  <Typography sx={{ color: COLORS.gold, fontSize: 10 }}>
-                    {moveHistory.length} moves
-                  </Typography>
-                </Box>
-
-                <Box
-                  sx={{
-                    maxHeight: 240,
-                    overflowY: "auto",
-                    bgcolor: "rgba(7,17,31,0.45)",
-                    p: 1,
-                    borderRadius: 2,
-                    border: `1px solid ${COLORS.border}`,
-                    "&::-webkit-scrollbar": {
-                      width: 5,
-                    },
-                    "&::-webkit-scrollbar-thumb": {
-                      bgcolor: "rgba(54,214,197,0.35)",
-                      borderRadius: 10,
-                    },
-                  }}
-                >
-                  {moveHistory.length === 0 ? (
-                    <Typography
-                      sx={{
-                        color: COLORS.muted,
-                        fontSize: 11,
-                        textAlign: "center",
-                        py: 2,
-                      }}
-                    >
-                      Your moves will appear here.
-                    </Typography>
-                  ) : (
-                    moveHistory.map((move, index) =>
-                      index % 2 === 0 ? (
-                        <Box
-                          key={`${move.from}-${move.to}-${index}`}
-                          sx={{
-                            display: "grid",
-                            gridTemplateColumns: "30px 1fr 1fr",
-                            gap: 1,
-                            alignItems: "center",
-                            py: 0.8,
-                            px: 1,
-                            borderRadius: 1,
-                            bgcolor:
-                              Math.floor(index / 2) % 2 === 0
-                                ? "rgba(54,214,197,0.055)"
-                                : "transparent",
-                          }}
-                        >
-                          <Typography
-                            sx={{ color: COLORS.muted, fontSize: 11 }}
-                          >
-                            {Math.floor(index / 2) + 1}.
-                          </Typography>
-
-                          <Typography
-                            sx={{
-                              color: COLORS.text,
-                              fontSize: 12,
-                              fontWeight: 700,
-                            }}
-                          >
-                            {move.san}
-                          </Typography>
-
-                          <Typography
-                            sx={{
-                              color: COLORS.teal,
-                              fontSize: 12,
-                              fontWeight: 700,
-                            }}
-                          >
-                            {moveHistory[index + 1]?.san ?? ""}
-                          </Typography>
-                        </Box>
-                      ) : null
-                    )
-                  )}
-                </Box>
-              </Box>
-
-              {finished && (
-                <Button
-                  variant="contained"
-                  onClick={() => start(side)}
-                  sx={tealButtonSx}
-                >
-                  Play Again
-                </Button>
+                    <Box sx={{ fontSize: 18, lineHeight: 1.4 }}>
+                      <Typography
+                        component="span"
+                        sx={{ color: COLORS.muted, fontSize: 11, mr: 1 }}
+                      >
+                        Black:
+                      </Typography>
+                      {capturedByBlack.map((m, i) => (
+                        <span key={i}>{PIECE_SYMBOLS[m.captured!.toUpperCase()]}</span>
+                      ))}
+                    </Box>
+                  </Stack>
+                </>
               )}
-
-              <Typography
-                sx={{
-                  color: COLORS.muted,
-                  fontSize: 10,
-                  lineHeight: 1.7,
-                }}
-              >
-                Gold squares show the last move. Red marks a king in check.
-                Select a piece to show legal moves: dots are empty destinations
-                and rings mark captures.
-              </Typography>
             </Stack>
           </Paper>
         </Box>
