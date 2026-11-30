@@ -2105,3 +2105,25 @@ select:disabled {
     transform: none;
   }
 }
+
+
+.engine-status-pill {
+  white-space: nowrap;
+}
+
+.engine-status-dot.is-thinking {
+  animation: bm-engine-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes bm-engine-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(217, 183, 110, 0.35);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(0.82);
+    box-shadow: 0 0 0 6px rgba(217, 183, 110, 0);
+  }
+}
