@@ -306,8 +306,10 @@ export default function PlayBoard() {
     } catch (error) {
       if (requestId === generation.current) {
         console.error("Stockfish move failed:", error);
+        engine.current?.terminate();
+        engine.current = undefined;
         setEngineError(
-          "The computer could not make a move. Please start a new game."
+          "Stockfish couldn't respond. Check that the engine files loaded, then retry."
         );
       }
     } finally {
@@ -622,6 +624,7 @@ export default function PlayBoard() {
 
         {/* Main game layout */}
         <Box
+          className="play-board-layout"
           sx={{
             display: "grid",
             alignItems: "start",
