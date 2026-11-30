@@ -62,7 +62,12 @@ export default async function ProfilePage() {
         <section className="bm-profile-hero" id="overview">
           <div className="bm-profile-identity">
             <div className="bm-profile-avatar" aria-label={`Avatar for ${displayName}`}>
-              {initials}
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt={`${displayName}'s profile picture`} />
+              ) : (
+                initials
+              )}
               <span className="bm-avatar-crown">♛</span>
             </div>
             <div className="bm-profile-heading">
