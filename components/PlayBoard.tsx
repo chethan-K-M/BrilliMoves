@@ -731,7 +731,7 @@ export default function PlayBoard() {
                 >
                   <Chessboard
                     position={fen}
-                    snapToCursor={false}
+                    snapToCursor={true}
                     boardOrientation={side === "w" ? "white" : "black"}
                     customSquareStyles={customSquareStyles}
                     customDarkSquareStyle={{ backgroundColor: "#557c76" }}
