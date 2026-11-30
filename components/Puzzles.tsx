@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Paper,
   Stack,
   Typography,
@@ -38,9 +39,11 @@ export default function Puzzles() {
   const [hint, setHint] = useState(false);
   const [orient, setOrient] = useState<"white" | "black">("white");
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     setMsg("Loading puzzle...");
     setHint(false);
     setPuz(null);
@@ -92,7 +95,8 @@ export default function Puzzles() {
       );
     } catch (error) {
       console.error("Puzzle loading failed:", error);
-      setMsg("Couldn't load a puzzle. Check your connection and try again.");
+      setLoadError("Couldn't load a puzzle. Check your connection and try again.");
+      setMsg("Puzzle unavailable. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -173,6 +177,7 @@ export default function Puzzles() {
 
   return (
     <Box
+      className="puzzles-page"
       sx={{
         minHeight: "100vh",
         px: { xs: 1.5, sm: 3, md: 4 },
@@ -236,6 +241,7 @@ export default function Puzzles() {
                 width: "100%",
                 maxWidth: 680,
                 mx: "auto",
+                position: "relative",
                 overflow: "hidden",
                 borderRadius: 2,
               }}
@@ -253,6 +259,32 @@ export default function Puzzles() {
                   backgroundColor: "#397f7c",
                 }}
               />
+              {loading && (
+                <Box
+                  className="puzzle-loading-overlay"
+                  role="status"
+                  aria-live="polite"
+                  sx={{
+                    position: "absolute",
+                    inset: 0,
+                    zIndex: 2,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 1.5,
+                    borderRadius: 2,
+                    color: "#edf6ff",
+                    background: "rgba(7,17,31,0.78)",
+                    backdropFilter: "blur(5px)",
+                  }}
+                >
+                  <CircularProgress size={34} sx={{ color: "#36d6c5" }} />
+                  <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                    Finding your next puzzle...
+                  </Typography>
+                </Box>
+              )}
             </Box>
           </Paper>
 
@@ -307,6 +339,16 @@ export default function Puzzles() {
                 >
                   {msg}
                 </Typography>
+                {loadError && (
+                  <Button
+                    size="small"
+                    onClick={() => void load()}
+                    disabled={loading}
+                    sx={{ mt: 1, px: 0, color: "#36d6c5", fontWeight: 800, textTransform: "none" }}
+                  >
+                    Try loading again
+                  </Button>
+                )}
               </Box>
 
               {puz && (
@@ -471,7 +513,7 @@ export default function Puzzles() {
                     },
                   }}
                 >
-                  {loading ? "Loading..." : "Next Puzzle"}
+                  {loading ? "Loading..." : loadError ? "Try Again" : "Next Puzzle"}
                 </Button>
               </Stack>
 
