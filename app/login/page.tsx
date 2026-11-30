@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -194,16 +195,59 @@ export default function LoginPage() {
 
           <label style={{ display: "grid", gap: 7, color: "var(--ink)", fontWeight: 650 }}>
             Password
-            <input
-              type="password"
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              required
-              minLength={6}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="At least 6 characters"
-              style={{ width: "100%", minHeight: 48 }}
-            />
+            <span style={{ position: "relative", display: "block" }}>
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete={isSignup ? "new-password" : "current-password"}
+                required
+                minLength={6}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="At least 6 characters"
+                style={{
+                  width: "100%",
+                  minHeight: 48,
+                  paddingRight: 52,
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                title={showPassword ? "Hide password" : "Show password"}
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  right: 8,
+                  transform: "translateY(-50%)",
+                  display: "grid",
+                  placeItems: "center",
+                  width: 36,
+                  height: 36,
+                  padding: 0,
+                  border: 0,
+                  borderRadius: 6,
+                  background: "transparent",
+                  color: "var(--muted)",
+                  cursor: "pointer",
+                }}
+              >
+                {showPassword ? (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                    <path d="M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 8.8 4.5 9.5 6.5a10.8 10.8 0 01-3.1 4.4" />
+                    <path d="M6.2 6.2C3.9 7.7 2.7 10 2.5 11.5c.3 1.1 1.5 3.1 3.8 4.8A9.8 9.8 0 0012 19c1.1 0 2.1-.2 3-.5" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12z" />
+                    <circle cx="12" cy="12" r="2.7" />
+                  </svg>
+                )}
+              </button>
+            </span>
           </label>
 
           {error && (
