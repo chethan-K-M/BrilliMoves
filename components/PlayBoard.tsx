@@ -561,6 +561,7 @@ export default function PlayBoard() {
 
   return (
     <Box
+      className="play-board-page"
       sx={{
         minHeight: "100vh",
         width: "100%",
@@ -889,16 +890,34 @@ export default function PlayBoard() {
               </Box>
 
               {engineError && (
-                <Typography
+                <Box
                   role="alert"
+                  className="game-engine-error"
                   sx={{
-                    color: COLORS.danger,
-                    fontSize: 12,
-                    lineHeight: 1.6,
+                    display: "flex",
+                    alignItems: { xs: "stretch", sm: "center" },
+                    justifyContent: "space-between",
+                    flexDirection: { xs: "column", sm: "row" },
+                    gap: 1.5,
+                    p: 1.5,
+                    borderRadius: 2,
+                    border: "1px solid rgba(248,113,113,0.28)",
+                    backgroundColor: "rgba(248,113,113,0.08)",
                   }}
                 >
-                  {engineError}
-                </Typography>
+                  <Typography sx={{ color: COLORS.danger, fontSize: 12, lineHeight: 1.6 }}>
+                    {engineError}
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => void reply()}
+                    disabled={thinking || finished}
+                    sx={{ ...outlinedButtonSx, flexShrink: 0, borderColor: "rgba(248,113,113,0.45)", color: "#fca5a5" }}
+                  >
+                    Retry engine
+                  </Button>
+                </Box>
               )}
 
               <Divider sx={{ borderColor: COLORS.border }} />
