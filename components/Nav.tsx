@@ -8,6 +8,7 @@ const navigation = [
   { label: "Home", href: "/" },
   { label: "Analysis", href: "/analysis" },
   { label: "Play Chess", href: "/play" },
+  { label: "Multiplayer", href: "/multiplayer" },
   { label: "Puzzles", href: "/puzzles" },
   { label: "Sign in", href: "/login" },
 ];
