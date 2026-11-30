@@ -276,7 +276,10 @@ export default function MultiplayerPage() {
               <span>{room.status === "active" ? "Both players connected" : "Waiting for second player"}</span>
             </div>
             {room.status === "active" && (
-              <p className="bm-mp-next">Room is ready. We'll connect the live chessboard in the next implementation step.</p>
+              <div className="bm-mp-next">
+                <p>Both players are connected. Open your multiplayer game.</p>
+                <Link className="bm-mp-primary" href={`/multiplayer/${room.id}`}>Open chessboard <span>↗</span></Link>
+              </div>
             )}
           </section>
         )}
