@@ -1793,3 +1793,321 @@ select:disabled {
     animation: none !important;
   }
 }
+
+
+/* =========================================
+   BRILLIMOVES — FINAL UI POLISH
+   Evaluation, responsive layouts, motion and feedback
+   ========================================= */
+
+.eval-graph-shell {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px 10px;
+  overflow: hidden;
+  border: 1px solid rgba(54, 214, 197, 0.17);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(54, 214, 197, 0.075), transparent 65%),
+    linear-gradient(145deg, rgba(8, 22, 38, 0.98), rgba(6, 17, 30, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.eval-graph-labels,
+.eval-graph-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #91a8bd;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.eval-graph-labels {
+  margin-bottom: 9px;
+  color: #a9bdc9;
+  font-weight: 650;
+}
+
+.eval-graph-labels span:first-child {
+  color: #55d9c8;
+}
+
+.eval-graph-labels span:last-child {
+  color: #d9b76e;
+  text-align: right;
+}
+
+.eval-graph {
+  display: block;
+  width: 100%;
+  height: clamp(112px, 15vw, 158px);
+  overflow: visible;
+  border: 1px solid rgba(154, 172, 194, 0.08);
+  border-radius: 8px;
+  cursor: crosshair;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.eval-graph:focus-visible {
+  outline: 2px solid #36d6c5;
+  outline-offset: 3px;
+}
+
+.eval-grid-line {
+  stroke: rgba(154, 172, 194, 0.15);
+  stroke-width: 0.55;
+  stroke-dasharray: 1.5 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.eval-grid-center {
+  stroke: rgba(217, 183, 110, 0.42);
+  stroke-dasharray: 3 2;
+}
+
+.eval-current-line {
+  stroke: #d9b76e;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  filter: drop-shadow(0 0 3px rgba(217, 183, 110, 0.45));
+}
+
+.eval-current-dot {
+  fill: #f2d18a;
+  stroke: #07111f;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px rgba(217, 183, 110, 0.6));
+}
+
+.eval-empty-text {
+  fill: #91a8bd;
+  font-size: 4px;
+  letter-spacing: 0.2px;
+}
+
+.eval-graph-footer {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eval-graph-footer span:nth-child(2) {
+  color: #6f879d;
+  text-align: center;
+}
+
+/* Consistent page entrance and interactive surface motion */
+.play-board-page,
+.analysis-board-page,
+.puzzles-page {
+  animation: bm-page-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.play-board-page .MuiPaper-root,
+.analysis-board-page .MuiPaper-root,
+.puzzles-page .MuiPaper-root {
+  min-width: 0;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease,
+    background-color 220ms ease;
+}
+
+.play-board-page .play-board-layout,
+.analysis-board-page .analysis-board-layout,
+.puzzles-page .puzzles-layout {
+  width: 100%;
+  min-width: 0;
+}
+
+.play-board-page .play-board-layout > *,
+.analysis-board-page .analysis-board-layout > *,
+.puzzles-page .puzzles-layout > * {
+  min-width: 0;
+}
+
+.play-board-page .MuiButton-root,
+.analysis-board-page .MuiButton-root,
+.puzzles-page .MuiButton-root {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.play-board-page .MuiButton-root:not(.Mui-disabled):hover,
+.analysis-board-page .MuiButton-root:not(.Mui-disabled):hover,
+.puzzles-page .MuiButton-root:not(.Mui-disabled):hover {
+  transform: translateY(-1px);
+}
+
+.play-board-page .MuiPaper-root:hover,
+.analysis-board-page .MuiPaper-root:hover,
+.puzzles-page .MuiPaper-root:hover {
+  border-color: rgba(54, 214, 197, 0.25);
+}
+
+.game-engine-error,
+.analysis-error {
+  animation: bm-feedback-in 220ms ease both;
+}
+
+.puzzle-loading-overlay {
+  animation: bm-overlay-in 180ms ease both;
+}
+
+.puzzle-loading-overlay .MuiCircularProgress-root {
+  filter: drop-shadow(0 0 10px rgba(54, 214, 197, 0.28));
+}
+
+/* Chessboard and analysis content must shrink inside narrow screens */
+.play-board-page .play-board-layout,
+.analysis-board-page .analysis-board-layout,
+.puzzles-page .puzzles-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.play-board-page .play-board-layout > .MuiPaper-root,
+.puzzles-page .puzzles-layout > .MuiPaper-root {
+  width: 100%;
+  max-width: 100%;
+}
+
+.analysis-board-page .eval-graph-shell {
+  max-width: 100%;
+}
+
+.play-board-page .MuiInputBase-root,
+.analysis-board-page .MuiInputBase-root {
+  min-width: 0;
+}
+
+.play-board-page .MuiTypography-root,
+.analysis-board-page .MuiTypography-root,
+.puzzles-page .MuiTypography-root {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1199px) {
+  .analysis-board-page .analysis-board-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 899px) {
+  .play-board-page .play-board-layout,
+  .puzzles-page .puzzles-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .play-board-page .play-board-layout > .MuiPaper-root,
+  .puzzles-page .puzzles-layout > .MuiPaper-root {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .analysis-board-page .analysis-board-layout > *,
+  .play-board-page .play-board-layout > *,
+  .puzzles-page .puzzles-layout > * {
+    width: 100%;
+  }
+
+  .eval-graph-shell {
+    padding: 11px;
+  }
+}
+
+@media (max-width: 600px) {
+  .play-board-page,
+  .analysis-board-page,
+  .puzzles-page {
+    overflow-x: clip;
+  }
+
+  .play-board-page .MuiPaper-root,
+  .analysis-board-page .MuiPaper-root,
+  .puzzles-page .MuiPaper-root {
+    border-radius: 14px;
+  }
+
+  .play-board-page .MuiButton-root,
+  .analysis-board-page .MuiButton-root,
+  .puzzles-page .MuiButton-root {
+    min-height: 40px;
+  }
+
+  .eval-graph-labels {
+    gap: 5px;
+    font-size: 0.58rem;
+  }
+
+  .eval-graph {
+    height: 118px;
+  }
+
+  .eval-graph-footer {
+    font-size: 0.58rem;
+  }
+
+  .puzzles-page .puzzles-layout {
+    gap: 16px;
+  }
+}
+
+@keyframes bm-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bm-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bm-overlay-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-board-page,
+  .analysis-board-page,
+  .puzzles-page,
+  .play-board-page *,
+  .analysis-board-page *,
+  .puzzles-page * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .play-board-page .MuiButton-root:not(.Mui-disabled):hover,
+  .analysis-board-page .MuiButton-root:not(.Mui-disabled):hover,
+  .puzzles-page .MuiButton-root:not(.Mui-disabled):hover {
+    transform: none;
+  }
+}
