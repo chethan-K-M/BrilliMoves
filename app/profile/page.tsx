@@ -25,7 +25,7 @@ export default async function ProfilePage() {
       ? user.user_metadata.display_name.trim()
       : user.email?.split("@")[0] || "Chess player";
 
-  const username = user.email?.split("@")[0] || "player";
+  const username =\n    typeof user.user_metadata?.username === "string" && user.user_metadata.username.trim()\n      ? user.user_metadata.username.trim()\n      : user.email?.split("@")[0] || "player";\n  const avatarUrl =\n    typeof user.user_metadata?.avatar_url === "string"\n      ? user.user_metadata.avatar_url\n      : "";
   const initials = displayName
     .split(/\s+/)
     .map((part: string) => part[0])
@@ -71,7 +71,7 @@ export default async function ProfilePage() {
             </div>
           </div>
           <div className="bm-profile-hero-actions">
-            <Link href="/play" className="bm-profile-primary">Play chess <span>↗</span></Link>
+            <Link href="/profile/edit" className="bm-profile-signout">Edit profile</Link>\n            <Link href="/play" className="bm-profile-primary">Play chess <span>↗</span></Link>
             <form action={signOutAction}>
               <button type="submit" className="bm-profile-signout">Sign out</button>
             </form>
@@ -196,7 +196,7 @@ export default async function ProfilePage() {
         .bm-profile-hero{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 34px;border:1px solid rgba(54,214,197,.2);border-radius:17px 17px 0 0;background:linear-gradient(120deg,rgba(16,34,56,.98),rgba(9,25,43,.98));box-shadow:0 18px 48px rgba(0,0,0,.18)}
         .bm-profile-identity{display:flex;align-items:center;gap:24px;min-width:0}
         .bm-profile-avatar{position:relative;display:grid;place-items:center;flex:0 0 112px;width:112px;height:112px;border:1px solid rgba(85,226,208,.35);border-radius:17px;background:linear-gradient(145deg,#173d4b,#102238);color:#eafffb;font-size:2.5rem;font-weight:800;letter-spacing:-.06em;box-shadow:inset 0 0 30px rgba(54,214,197,.1)}
-        .bm-avatar-crown{position:absolute;right:8px;bottom:5px;color:var(--gold);font-size:1.2rem}
+        .bm-profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}\n        .bm-avatar-crown{position:absolute;right:8px;bottom:5px;color:var(--gold);font-size:1.2rem;text-shadow:0 1px 5px #07111f}
         .bm-profile-heading{min-width:0}
         .bm-profile-name-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
         .bm-profile-name-row h1{margin:0;font-family:"DM Sans",Arial,sans-serif;font-size:clamp(1.55rem,3vw,2.2rem);font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere}
