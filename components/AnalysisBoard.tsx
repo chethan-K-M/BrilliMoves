@@ -379,6 +379,7 @@ export default function AnalysisBoard() {
 
   return (
     <Box
+      className="analysis-board-page"
       sx={{
         minHeight: "100vh",
         px: { xs: 1.5, sm: 2.5, md: 4 },
@@ -497,16 +498,36 @@ export default function AnalysisBoard() {
           {error && (
             <Paper
               elevation={0}
+              role="alert"
+              className="analysis-error"
               sx={{
                 mt: 2,
                 p: 1.5,
-                color: "#ff9999",
+                color: "#ffb4b4",
                 backgroundColor: "rgba(239,68,68,0.10)",
                 border: "1px solid rgba(239,68,68,0.25)",
                 borderRadius: 2,
               }}
             >
-              <Typography variant="body2">{error}</Typography>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                alignItems={{ xs: "stretch", sm: "center" }}
+                justifyContent="space-between"
+                spacing={1.5}
+              >
+                <Typography variant="body2" sx={{ lineHeight: 1.65 }}>{error}</Typography>
+                {input.trim() && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={loading}
+                    onClick={() => void open(input)}
+                    sx={{ ...outlinedButtonSx, flexShrink: 0 }}
+                  >
+                    Try again
+                  </Button>
+                )}
+              </Stack>
             </Paper>
           )}
         </Paper>
