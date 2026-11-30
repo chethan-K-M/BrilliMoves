@@ -9,6 +9,8 @@ const navigation = [
   { label: "Analysis", href: "/analysis" },
   { label: "Play Chess", href: "/play" },
   { label: "Puzzles", href: "/puzzles" },
+  { label: "Sign in", href: "/login" },
+  { label: "Create account", href: "/login?mode=signup" },
 ];
 
 export default function Nav() {
