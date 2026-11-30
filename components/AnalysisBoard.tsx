@@ -534,6 +534,7 @@ export default function AnalysisBoard() {
 
         {/* MAIN ANALYSIS LAYOUT */}
         <Box
+          className="analysis-board-layout"
           sx={{
             display: "grid",
             gap: 2.5,
