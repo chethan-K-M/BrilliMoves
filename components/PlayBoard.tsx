@@ -669,6 +669,8 @@ export default function PlayBoard() {
                 </Box>
 
                 <Box
+                  className="engine-status-pill"
+                  aria-live="polite"
                   sx={{
                     display: "flex",
                     alignItems: "center",
@@ -681,6 +683,7 @@ export default function PlayBoard() {
                   }}
                 >
                   <Box
+                    className={thinking ? "engine-status-dot is-thinking" : "engine-status-dot"}
                     sx={{
                       width: 7,
                       height: 7,
