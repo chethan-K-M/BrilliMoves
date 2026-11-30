@@ -1966,12 +1966,6 @@ select:disabled {
 }
 
 /* Chessboard and analysis content must shrink inside narrow screens */
-.play-board-page .play-board-layout,
-.analysis-board-page .analysis-board-layout,
-.puzzles-page .puzzles-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .play-board-page .play-board-layout > .MuiPaper-root,
 .puzzles-page .puzzles-layout > .MuiPaper-root {
   width: 100%;
