@@ -10,7 +10,6 @@ const navigation = [
   { label: "Play Chess", href: "/play" },
   { label: "Puzzles", href: "/puzzles" },
   { label: "Sign in", href: "/login" },
-  { label: "Create account", href: "/login?mode=signup" },
 ];
 
 export default function Nav() {
@@ -79,14 +78,24 @@ export default function Nav() {
           })}
         </nav>
 
-        <Link
-          href="/play"
-          className="nav-cta"
-          onClick={() => setMenuOpen(false)}
-        >
-          Start playing
-          <span aria-hidden="true">↗</span>
-        </Link>
+        <div className="nav-cta-group">
+          <Link
+            href="/play"
+            className="nav-cta"
+            onClick={() => setMenuOpen(false)}
+          >
+            Start playing
+            <span aria-hidden="true">↗</span>
+          </Link>
+          <Link
+            href="/login?mode=signup"
+            className="nav-cta nav-cta-secondary"
+            onClick={() => setMenuOpen(false)}
+          >
+            Create account
+            <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </div>
     </header>
   );
