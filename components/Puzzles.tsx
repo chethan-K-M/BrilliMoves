@@ -217,6 +217,7 @@ export default function Puzzles() {
         </Box>
 
         <Box
+          className="puzzles-layout"
           sx={{
             display: "grid",
             gap: 3,
