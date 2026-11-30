@@ -28,7 +28,7 @@ export default async function ProfilePage() {
       : user.email?.split("@")[0] || "Chess player";
 
   const initials = displayName
-    .split(/\\s+/)
+    .split(/\s+/)
     .map((part: string) => part[0])
     .join("")
     .slice(0, 2)
