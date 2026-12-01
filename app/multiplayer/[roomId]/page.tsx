@@ -81,6 +81,8 @@ export default function MultiplayerGamePage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [moveError, setMoveError] = useState("");
+  const [submittingMove, setSubmittingMove] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -158,6 +160,28 @@ export default function MultiplayerGamePage() {
   }, [game?.pgn]);
   const captures = useMemo(() => game ? capturedPieces(game.fen) : { white: [], black: [] }, [game?.fen]);
   const isMyTurn = game?.active_color === (playerColor === "white" ? "w" : "b");
+  const canMove = room?.status === "active" && !game?.result && isMyTurn && !submittingMove;
+
+  function submitMove(from: string, to: string) {
+    if (!canMove || !room) return;
+    setSubmittingMove(true);
+    setMoveError("");
+    void fetch("/api/multiplayer/move", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roomId: room.id, from, to, promotion: "q" }),
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Your move could not be saved.");
+        if (payload.game) setGame(payload.game as GameState);
+      })
+      .catch((submitError: unknown) => {
+        setMoveError(submitError instanceof Error ? submitError.message : "Your move could not be saved.");
+      })
+      .finally(() => setSubmittingMove(false));
+  }
+
   const clockWhite = game ? game.white_time_ms - (game.active_color === "w" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
   const clockBlack = game ? game.black_time_ms - (game.active_color === "b" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
 
@@ -190,12 +214,12 @@ export default function MultiplayerGamePage() {
               <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
-            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard position={game.fen} boardOrientation={playerColor} arePiecesDraggable={false} /></div></div>
+            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard position={game.fen} boardOrientation={playerColor} arePiecesDraggable={canMove} onPieceDrop={(sourceSquare, targetSquare) => { submitMove(sourceSquare, targetSquare); return false; }} /></div></div>
             <div className={bottomActive ? "bm-playerbar active" : "bm-playerbar"}>
               <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
             </div>
-            <div className="bm-board-footer"><span>{isMyTurn && room.status === "active" ? "Your turn" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>
+            <div className="bm-board-footer"><span>{submittingMove ? "Sending move…" : isMyTurn && room.status === "active" ? "Your turn · drag a piece to move" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>{moveError && <div className="bm-move-error" role="alert">{moveError}</div>}
           </section>
 
           <aside className="bm-online-panel">
@@ -221,7 +245,7 @@ export default function MultiplayerGamePage() {
         .bm-online-panel{padding:21px}.bm-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.bm-panel-heading h2{font-size:1.35rem;margin:8px 0 0;letter-spacing:-.025em}.bm-live-tag{display:flex;align-items:center;gap:6px;color:#8fa4b9;font-size:.64rem;letter-spacing:.12em;font-weight:800}.bm-turn-card{display:flex;align-items:center;gap:12px;padding:15px;margin:20px 0 14px;border:1px solid rgba(54,214,197,.17);border-radius:12px;background:rgba(54,214,197,.055)}.bm-turn-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:rgba(54,214,197,.12);font-size:1.25rem}.bm-turn-card small,.bm-stats small{display:block;color:#8fa4b9;font-size:.62rem;letter-spacing:.1em;font-weight:800}.bm-turn-card strong{display:block;margin-top:4px;font-size:.95rem}.bm-turn-pill{margin-left:auto;color:#aab9ca;font-size:.59rem;letter-spacing:.08em;font-weight:850}.bm-turn-pill.your-turn{color:#55e2d0}
         .bm-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bm-stats>div{padding:13px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055)}.bm-stats strong{display:block;margin-top:6px;font-size:1.12rem;font-variant-numeric:tabular-nums}
         .bm-move-section{margin-top:22px}.bm-section-title{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:11px}.bm-section-title h3{font-size:.9rem;margin:0}.bm-section-title span{color:#8297ac;font-size:.68rem}.bm-move-list{min-height:245px;max-height:330px;overflow:auto;padding:8px 2px}.bm-move-row{display:grid;grid-template-columns:34px 1fr 1fr;gap:10px;padding:9px 8px;border-radius:7px;font-size:.82rem}.bm-move-row:nth-child(odd){background:rgba(255,255,255,.035)}.bm-move-row span{color:#7890a7}.bm-move-row strong{font-weight:650}.bm-empty-moves{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8fa4b9}.bm-empty-moves>span{font-size:2rem;color:#55e2d0;opacity:.7}.bm-empty-moves p{margin:12px 0 4px;color:#d8e4ef;font-size:.85rem}.bm-empty-moves small{font-size:.72rem}
-        .bm-game-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px;padding-top:15px;border-top:1px solid rgba(255,255,255,.08)}.bm-game-actions span{color:#7f94a9;font-size:.68rem}.bm-online-foot{display:flex;justify-content:space-between;gap:10px;padding:20px 4px 0;color:#657d94;font-size:.65rem}.bm-online-foot span:first-child{letter-spacing:.15em;font-weight:900;color:#55e2d0}.bm-waiting,.bm-loading,.bm-error{padding:18px 20px;border:1px solid rgba(54,214,197,.18);border-radius:13px;background:#102238;color:#dceaf5;margin-bottom:18px}.bm-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55e2a5;margin-right:10px;box-shadow:0 0 12px #55e2a5}.bm-error{max-width:600px;margin:50px auto}.bm-error p{color:#9aacc2}.bm-error a{color:#55e2d0}
+        .bm-game-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px;padding-top:15px;border-top:1px solid rgba(255,255,255,.08)}.bm-game-actions span{color:#7f94a9;font-size:.68rem}.bm-online-foot{display:flex;justify-content:space-between;gap:10px;padding:20px 4px 0;color:#657d94;font-size:.65rem}.bm-online-foot span:first-child{letter-spacing:.15em;font-weight:900;color:#55e2d0}.bm-move-error{margin:0 18px 14px;padding:10px 12px;border:1px solid rgba(255,120,120,.28);border-radius:8px;background:rgba(150,45,45,.12);color:#ffb4b4;font-size:.78rem}.bm-waiting,.bm-loading,.bm-error{padding:18px 20px;border:1px solid rgba(54,214,197,.18);border-radius:13px;background:#102238;color:#dceaf5;margin-bottom:18px}.bm-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55e2a5;margin-right:10px;box-shadow:0 0 12px #55e2a5}.bm-error{max-width:600px;margin:50px auto}.bm-error p{color:#9aacc2}.bm-error a{color:#55e2d0}
         @media(max-width:900px){.bm-online-layout{grid-template-columns:1fr}.bm-online-panel{order:2}.bm-move-list{min-height:160px}.bm-online-header{align-items:flex-start}.bm-header-actions{align-items:flex-end;flex-direction:column;gap:10px}}
         @media(max-width:560px){.bm-online-game{padding:25px 12px 40px}.bm-online-header{flex-direction:column}.bm-header-actions{width:100%;align-items:flex-start;flex-direction:row;justify-content:space-between}.bm-playerbar{padding:10px}.bm-board-shell{padding:8px}.bm-clock{min-width:86px;font-size:1.05rem;padding:8px}.bm-captures{display:none}.bm-online-panel{padding:16px}.bm-board-footer{padding:10px;font-size:.62rem}}
       `}</style>
