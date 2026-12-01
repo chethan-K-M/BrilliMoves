@@ -83,6 +83,8 @@ export default function MultiplayerGamePage() {
   const [error, setError] = useState("");
   const [moveError, setMoveError] = useState("");
   const [submittingMove, setSubmittingMove] = useState(false);
+  const [startingGame, setStartingGame] = useState(false);
+  const [startError, setStartError] = useState("");
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -135,6 +137,17 @@ export default function MultiplayerGamePage() {
   }, [roomId, supabase]);
 
   useEffect(() => {
+    if (!roomId) return;
+    const roomChannel = supabase.channel(`room-state-${roomId}`)
+      .on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "game_rooms", filter: `id=eq.${roomId}`,
+      }, (payload) => {
+        if (payload.new && Object.keys(payload.new).length > 0) setRoom(payload.new as GameRoom);
+      }).subscribe();
+    return () => { void supabase.removeChannel(roomChannel); };
+  }, [roomId, supabase]);
+
+  useEffect(() => {
     if (!roomId || !game?.id) return;
     const channel = supabase.channel(`game-state-${roomId}`)
       .on("postgres_changes", {
@@ -161,6 +174,27 @@ export default function MultiplayerGamePage() {
   const captures = useMemo(() => game ? capturedPieces(game.fen) : { white: [], black: [] }, [game?.fen]);
   const isMyTurn = game?.active_color === (playerColor === "white" ? "w" : "b");
   const canMove = room?.status === "active" && !game?.result && isMyTurn && !submittingMove;
+
+  async function startGame() {
+    if (!room || startingGame || room.status !== "waiting") return;
+    setStartingGame(true);
+    setStartError("");
+    try {
+      const response = await fetch("/api/multiplayer/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId: room.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "The game could not be started.");
+      if (payload.room) setRoom(payload.room as GameRoom);
+      if (payload.game) setGame(payload.game as GameState);
+    } catch (startError: unknown) {
+      setStartError(startError instanceof Error ? startError.message : "The game could not be started.");
+    } finally {
+      setStartingGame(false);
+    }
+  }
 
   function submitMove(from: string, to: string) {
     if (!canMove || !room) return;
@@ -207,7 +241,7 @@ export default function MultiplayerGamePage() {
           <div className="bm-header-actions"><span className={room.status === "active" ? "bm-connection online" : "bm-connection"}><b />{room.status === "active" ? "Room connected" : "Waiting for opponent"}</span><Link href="/multiplayer">Exit game ↗</Link></div>
         </header>
 
-        {room.status !== "active" && <div className="bm-waiting"><span className="bm-pulse" />Waiting for your opponent to join. Your board is ready.</div>}
+        {room.status === "waiting" && <div className="bm-waiting"><span className="bm-pulse" />Waiting for both players to press Play. The clocks have not started.</div>}
 
         <div className="bm-online-layout">
           <section className="bm-play-area">
@@ -215,7 +249,25 @@ export default function MultiplayerGamePage() {
               <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
-            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard position={game.fen} boardOrientation={playerColor} arePiecesDraggable={canMove} onPieceDrop={(sourceSquare, targetSquare) => { submitMove(sourceSquare, targetSquare); return false; }} /></div></div>
+            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard options={{
+              position: game.fen,
+              boardOrientation: playerColor,
+              allowDragging: canMove,
+              onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                if (!sourceSquare || !targetSquare || !canMove) return false;
+                submitMove(sourceSquare, targetSquare);
+                return true;
+              },
+            }} /></div></div>
+            {room.status === "waiting" && (
+              <div className="bm-start-area">
+                <button type="button" className="bm-start-button" onClick={startGame} disabled={startingGame || !room.guest_player_id}>
+                  {startingGame ? "STARTING…" : !room.guest_player_id ? "WAITING FOR OPPONENT" : "▶  PLAY"}
+                </button>
+                <p>{room.guest_player_id ? "Both players are here. Press Play to start the clocks and begin the match." : "The Play button will be enabled when your opponent joins."}</p>
+              </div>
+            )}
+            {startError && <div className="bm-move-error" role="alert">{startError}</div>}
             <div className={bottomActive ? "bm-playerbar active" : "bm-playerbar"}>
               <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
@@ -242,7 +294,7 @@ export default function MultiplayerGamePage() {
         .bm-online-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.82fr);gap:20px;align-items:start}.bm-play-area,.bm-online-panel{border:1px solid rgba(89,174,190,.17);border-radius:18px;background:linear-gradient(145deg,rgba(17,38,59,.97),rgba(9,24,40,.98));box-shadow:0 24px 65px rgba(0,0,0,.24);overflow:hidden}
         .bm-playerbar{min-height:78px;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:12px;border-bottom:1px solid rgba(255,255,255,.055)}.bm-playerbar:last-of-type{border-top:1px solid rgba(255,255,255,.055);border-bottom:0}.bm-playerbar.active{background:linear-gradient(90deg,rgba(54,214,197,.09),transparent 70%)}
         .bm-playeridentity,.bm-player-meta{display:flex;align-items:center;gap:12px}.bm-avatar{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#d8bd82,#8d7045);color:#172234;font-size:.78rem;font-weight:900}.bm-avatar.self{background:linear-gradient(145deg,#4ddbc9,#167f80)}.bm-playeridentity strong{display:block;font-size:.88rem}.bm-playeridentity small{display:block;color:#8fa4b9;font-size:.7rem;margin-top:3px}.bm-captures{color:#d5dfeb;letter-spacing:2px;font-size:1rem;min-width:22px}.bm-clock{min-width:104px;text-align:center;padding:9px 13px;border-radius:9px;background:#071321;border:1px solid rgba(255,255,255,.08);font-size:1.25rem;font-weight:850;font-variant-numeric:tabular-nums;color:#eaf2fa}.bm-clock.active{color:#071b24;background:#55e2d0;border-color:#55e2d0}
-        .bm-board-shell{padding:14px 18px;background:linear-gradient(135deg,#0b1b2c,#0a1726)}.bm-board-frame{width:min(100%,690px);margin:0 auto;padding:7px;border:1px solid rgba(214,184,119,.28);border-radius:11px;background:#071321;box-shadow:0 12px 35px rgba(0,0,0,.3);line-height:0}.bm-board-footer{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;color:#8fa4b9;font-size:.7rem}.bm-board-footer span:first-child{color:#55e2d0;font-weight:800}.bm-board-footer b{color:#55e2d0;margin:0 4px}
+        .bm-board-shell{padding:14px 18px;background:linear-gradient(135deg,#0b1b2c,#0a1726)}.bm-start-area{padding:18px 18px 20px;text-align:center;border-top:1px solid rgba(255,255,255,.06)}.bm-start-button{width:min(100%,320px);min-height:54px;border:0;border-radius:12px;background:linear-gradient(110deg,#55e2d0,#2bb8ae);color:#061a24;font-size:1rem;font-weight:950;letter-spacing:.13em;cursor:pointer;box-shadow:0 9px 25px rgba(54,214,197,.2);transition:transform .18s,filter .18s}.bm-start-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}.bm-start-button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}.bm-start-area p{margin:10px 0 0;color:#8fa4b9;font-size:.75rem}.bm-board-frame{width:min(100%,690px);margin:0 auto;padding:7px;border:1px solid rgba(214,184,119,.28);border-radius:11px;background:#071321;box-shadow:0 12px 35px rgba(0,0,0,.3);line-height:0}.bm-board-footer{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;color:#8fa4b9;font-size:.7rem}.bm-board-footer span:first-child{color:#55e2d0;font-weight:800}.bm-board-footer b{color:#55e2d0;margin:0 4px}
         .bm-online-panel{padding:21px}.bm-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.bm-panel-heading h2{font-size:1.35rem;margin:8px 0 0;letter-spacing:-.025em}.bm-live-tag{display:flex;align-items:center;gap:6px;color:#8fa4b9;font-size:.64rem;letter-spacing:.12em;font-weight:800}.bm-turn-card{display:flex;align-items:center;gap:12px;padding:15px;margin:20px 0 14px;border:1px solid rgba(54,214,197,.17);border-radius:12px;background:rgba(54,214,197,.055)}.bm-turn-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:rgba(54,214,197,.12);font-size:1.25rem}.bm-turn-card small,.bm-stats small{display:block;color:#8fa4b9;font-size:.62rem;letter-spacing:.1em;font-weight:800}.bm-turn-card strong{display:block;margin-top:4px;font-size:.95rem}.bm-turn-pill{margin-left:auto;color:#aab9ca;font-size:.59rem;letter-spacing:.08em;font-weight:850}.bm-turn-pill.your-turn{color:#55e2d0}
         .bm-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bm-stats>div{padding:13px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055)}.bm-stats strong{display:block;margin-top:6px;font-size:1.12rem;font-variant-numeric:tabular-nums}
         .bm-move-section{margin-top:22px}.bm-section-title{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:11px}.bm-section-title h3{font-size:.9rem;margin:0}.bm-section-title span{color:#8297ac;font-size:.68rem}.bm-move-list{min-height:245px;max-height:330px;overflow:auto;padding:8px 2px}.bm-move-row{display:grid;grid-template-columns:34px 1fr 1fr;gap:10px;padding:9px 8px;border-radius:7px;font-size:.82rem}.bm-move-row:nth-child(odd){background:rgba(255,255,255,.035)}.bm-move-row span{color:#7890a7}.bm-move-row strong{font-weight:650}.bm-empty-moves{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8fa4b9}.bm-empty-moves>span{font-size:2rem;color:#55e2d0;opacity:.7}.bm-empty-moves p{margin:12px 0 4px;color:#d8e4ef;font-size:.85rem}.bm-empty-moves small{font-size:.72rem}
