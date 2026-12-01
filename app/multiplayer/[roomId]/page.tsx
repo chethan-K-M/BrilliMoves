@@ -191,8 +191,9 @@ export default function MultiplayerGamePage() {
   }
 
   const topIsWhite = playerColor === "black";
+  const bottomIsWhite = !topIsWhite;
   const topClock = topIsWhite ? clockWhite : clockBlack;
-  const bottomClock = topIsWhite ? clockBlack : clockWhite;
+  const bottomClock = bottomIsWhite ? clockWhite : clockBlack;
   const topName = topIsWhite ? "White player" : "Black player";
   const bottomName = topIsWhite ? "Black player" : "White player";
   const topActive = game.active_color === (topIsWhite ? "w" : "b");
