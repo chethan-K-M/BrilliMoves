@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { createClient } from "../../../lib/supabase/client";
 
@@ -35,6 +36,42 @@ function formatClock(milliseconds: number) {
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+function initials(name: string) {
+  return name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function capturedPieces(fen: string) {
+  const pieces = fen.split(" ")[0].replace(/\//g, "").replace(/[0-8]/g, "");
+  const starting = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const current: Record<string, number> = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+  for (const piece of pieces) {
+    const key = piece.toLowerCase();
+    if (key in current) current[key] += 1;
+  }
+  const white: string[] = [];
+  const black: string[] = [];
+  const symbols: Record<string, string> = { q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  for (const key of Object.keys(starting) as Array<keyof typeof starting>) {
+    const missing = Math.max(0, starting[key] - current[key]);
+    const whiteMissing = Math.max(0, missing - (starting[key] - (pieces.match(new RegExp(key, "gi")) || []).filter((x) => x === x.toUpperCase()).length));
+    void whiteMissing;
+  }
+  const counts: Record<string, { w: number; b: number }> = {
+    p: { w: 0, b: 0 }, n: { w: 0, b: 0 }, b: { w: 0, b: 0 }, r: { w: 0, b: 0 }, q: { w: 0, b: 0 },
+  };
+  for (const piece of pieces) {
+    const key = piece.toLowerCase();
+    if (key in counts) counts[key][piece === piece.toUpperCase() ? "w" : "b"] += 1;
+  }
+  for (const key of Object.keys(starting) as Array<keyof typeof starting>) {
+    const missingWhite = Math.max(0, starting[key] - counts[key].w);
+    const missingBlack = Math.max(0, starting[key] - counts[key].b);
+    for (let i = 0; i < missingWhite; i++) white.push(symbols[key]);
+    for (let i = 0; i < missingBlack; i++) black.push(symbols[key]);
+  }
+  return { white, black };
+}
+
 export default function MultiplayerGamePage() {
   const params = useParams<{ roomId: string }>();
   const roomId = params.roomId;
@@ -44,20 +81,23 @@ export default function MultiplayerGamePage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
-
     async function loadGame() {
       setLoading(true);
       setError("");
-
       const [{ data: authData, error: authError }, { data: roomData, error: roomError }] =
         await Promise.all([
           supabase.auth.getUser(),
           supabase.from("game_rooms").select("*").eq("id", roomId).single(),
         ]);
-
       if (!mounted) return;
       if (authError || !authData.user) {
         setError("Please sign in to view this game.");
@@ -69,164 +109,121 @@ export default function MultiplayerGamePage() {
         setLoading(false);
         return;
       }
-
       const currentRoom = roomData as GameRoom;
       if (authData.user.id !== currentRoom.host_player_id && authData.user.id !== currentRoom.guest_player_id) {
         setError("You are not a participant in this room.");
         setLoading(false);
         return;
       }
-
       const { data: gameData, error: gameError } = await supabase
-        .from("games")
-        .select("*")
-        .eq("room_id", roomId)
-        .single();
-
+        .from("games").select("*").eq("room_id", roomId).single();
       if (!mounted) return;
       if (gameError || !gameData) {
         setError(gameError?.message || "The game record could not be loaded.");
         setLoading(false);
         return;
       }
-
       setUserId(authData.user.id);
       setRoom(currentRoom);
       setGame(gameData as GameState);
       setLoading(false);
     }
-
     void loadGame();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, [roomId, supabase]);
 
   useEffect(() => {
     if (!roomId || !game?.id) return;
-
-    const channel = supabase
-      .channel(`game-state-${roomId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "games",
-          filter: `room_id=eq.${roomId}`,
-        },
-        (payload) => {
-          if (payload.new && Object.keys(payload.new).length > 0) {
-            setGame(payload.new as GameState);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+    const channel = supabase.channel(`game-state-${roomId}`)
+      .on("postgres_changes", {
+        event: "*", schema: "public", table: "games", filter: `room_id=eq.${roomId}`,
+      }, (payload) => {
+        if (payload.new && Object.keys(payload.new).length > 0) setGame(payload.new as GameState);
+      }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [roomId, game?.id, supabase]);
 
-  const playerColor =
-    room && userId
-      ? room.host_player_id === userId
-        ? "white"
-        : "black"
-      : "white";
+  const playerColor = room && userId
+    ? room.host_player_id === userId ? "white" : "black"
+    : "white";
+  const moveHistory = useMemo(() => {
+    if (!game?.pgn) return [];
+    try {
+      const chess = new Chess();
+      chess.loadPgn(game.pgn);
+      return chess.history();
+    } catch {
+      return [];
+    }
+  }, [game?.pgn]);
+  const captures = useMemo(() => game ? capturedPieces(game.fen) : { white: [], black: [] }, [game?.fen]);
+  const isMyTurn = game?.active_color === (playerColor === "white" ? "w" : "b");
+  const clockWhite = game ? game.white_time_ms - (game.active_color === "w" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
+  const clockBlack = game ? game.black_time_ms - (game.active_color === "b" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
 
-  if (loading) {
-    return <main className="bm-online-game"><p>Loading your game…</p></main>;
-  }
-
+  if (loading) return <main className="bm-online-game"><div className="bm-loading">Preparing your board…</div></main>;
   if (error || !room || !game) {
-    return (
-      <main className="bm-online-game">
-        <section className="bm-online-panel">
-          <h1>Unable to open game</h1>
-          <p>{error || "Game data is unavailable."}</p>
-          <Link href="/multiplayer">Back to multiplayer</Link>
-        </section>
-      </main>
-    );
+    return <main className="bm-online-game"><section className="bm-online-panel bm-error"><h1>Unable to open game</h1><p>{error || "Game data is unavailable."}</p><Link href="/multiplayer">Back to multiplayer</Link></section></main>;
   }
+
+  const topIsWhite = playerColor === "black";
+  const topClock = topIsWhite ? clockWhite : clockBlack;
+  const bottomClock = topIsWhite ? clockBlack : clockWhite;
+  const topName = topIsWhite ? "White player" : "Black player";
+  const bottomName = topIsWhite ? "Black player" : "White player";
+  const topActive = game.active_color === (topIsWhite ? "w" : "b");
+  const bottomActive = game.active_color === (topIsWhite ? "b" : "w");
 
   return (
     <main className="bm-online-game">
       <div className="bm-online-wrap">
         <header className="bm-online-header">
-          <div>
-            <span className="bm-online-eyebrow">BRILLIMOVES · ONLINE MATCH</span>
-            <h1>Multiplayer <em>chess.</em></h1>
-            <p>Room {room.room_code} · {room.game_mode.toUpperCase()} · {Math.floor(room.initial_time_seconds / 60)} + {room.increment_seconds}</p>
-          </div>
-          <Link href="/multiplayer">Leave game</Link>
+          <div><span className="bm-online-eyebrow">BRILLIMOVES · LIVE ARENA</span><h1>Make your <em>move.</em></h1><p>Room {room.room_code} <i /> {room.game_mode.toUpperCase()} <i /> {Math.floor(room.initial_time_seconds / 60)} min + {room.increment_seconds}s</p></div>
+          <div className="bm-header-actions"><span className={room.status === "active" ? "bm-connection online" : "bm-connection"}><b />{room.status === "active" ? "Room connected" : "Waiting for opponent"}</span><Link href="/multiplayer">Exit game ↗</Link></div>
         </header>
 
-        {room.status !== "active" && (
-          <div className="bm-online-notice">Waiting for your opponent to join. Keep this page open.</div>
-        )}
+        {room.status !== "active" && <div className="bm-waiting"><span className="bm-pulse" />Waiting for your opponent to join. Your board is ready.</div>}
 
-        {room.status === "active" && (
-          <div className="bm-online-layout">
-            <section className="bm-online-board-panel">
-              <div className={game.active_color === (playerColor === "white" ? "w" : "b") ? "bm-online-clock active" : "bm-online-clock"}>
-                <span>{playerColor === "white" ? "You · White" : "Opponent · White"}</span>
-                <strong>{formatClock(game.white_time_ms)}</strong>
-              </div>
+        <div className="bm-online-layout">
+          <section className="bm-play-area">
+            <div className={topActive ? "bm-playerbar active" : "bm-playerbar"}>
+              <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}</small></div></div>
+              <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
+            </div>
+            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard position={game.fen} boardOrientation={playerColor} arePiecesDraggable={false} /></div></div>
+            <div className={bottomActive ? "bm-playerbar active" : "bm-playerbar"}>
+              <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}</small></div></div>
+              <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
+            </div>
+            <div className="bm-board-footer"><span>{isMyTurn && room.status === "active" ? "Your turn" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>
+          </section>
 
-              <div className="bm-online-board">
-                <Chessboard
-                  position={game.fen}
-                  boardOrientation={playerColor}
-                  arePiecesDraggable={false}
-                />
-              </div>
-
-              <div className={game.active_color === (playerColor === "black" ? "b" : "w") ? "bm-online-clock active" : "bm-online-clock"}>
-                <span>{playerColor === "black" ? "You · Black" : "Opponent · Black"}</span>
-                <strong>{formatClock(game.black_time_ms)}</strong>
-              </div>
-            </section>
-
-            <aside className="bm-online-panel">
-              <span className="bm-online-eyebrow">GAME STATUS</span>
-              <h2>{game.result || "Ready to play"}</h2>
-              <p>{game.result ? "This match has ended." : "The live board is connected. Move submission and server-authoritative clocks are the next implementation milestone."}</p>
-              <div className="bm-online-turn">
-                <span>Current turn</span>
-                <strong>{game.active_color === "w" ? "White" : "Black"}</strong>
-              </div>
-              <div className="bm-online-turn">
-                <span>Moves recorded</span>
-                <strong>{Array.isArray(game.moves) ? game.moves.length : 0}</strong>
-              </div>
-            </aside>
-          </div>
-        )}
+          <aside className="bm-online-panel">
+            <div className="bm-panel-heading"><div><span className="bm-online-eyebrow">MATCH CENTER</span><h2>{game.result || (room.status === "active" ? "Game in progress" : "Waiting room")}</h2></div><span className="bm-live-tag"><b /> LIVE</span></div>
+            <div className="bm-turn-card"><span className="bm-turn-icon">♟</span><div><small>TO MOVE</small><strong>{game.result ? "Game finished" : game.active_color === "w" ? "White" : "Black"}</strong></div><span className={isMyTurn ? "bm-turn-pill your-turn" : "bm-turn-pill"}>{isMyTurn ? "YOUR TURN" : "OPPONENT"}</span></div>
+            <div className="bm-stats"><div><small>Moves played</small><strong>{moveHistory.length || (Array.isArray(game.moves) ? game.moves.length : 0)}</strong></div><div><small>Time control</small><strong>{Math.floor(room.initial_time_seconds / 60)}+{room.increment_seconds}</strong></div></div>
+            <section className="bm-move-section"><div className="bm-section-title"><h3>Move history</h3><span>{moveHistory.length} plies</span></div><div className="bm-move-list">{moveHistory.length ? moveHistory.map((move, index) => index % 2 === 0 ? <div className="bm-move-row" key={index}><span>{Math.floor(index / 2) + 1}.</span><strong>{move}</strong><strong>{moveHistory[index + 1] || "…"}</strong></div> : null) : <div className="bm-empty-moves"><span>♜</span><p>Your match moves will appear here.</p><small>Make the first move to begin the battle.</small></div>}</div></section>
+            <div className="bm-game-actions"><Link href="/multiplayer">Back to lobby</Link><span>Moves sync automatically</span></div>
+          </aside>
+        </div>
+        <footer className="bm-online-foot"><span>BRILLIMOVES</span><span>Play sharp. Think ahead. Enjoy the game.</span></footer>
       </div>
 
       <style jsx>{`
-        .bm-online-game{min-height:calc(100vh - 78px);padding:48px 22px 80px;background:radial-gradient(ellipse at 50% 0%,rgba(54,214,197,.09),transparent 48%),#07111f;color:#edf6ff}
-        .bm-online-wrap{width:min(100%,1120px);margin:0 auto}
-        .bm-online-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}
-        .bm-online-eyebrow{color:#55e2d0;font-size:.68rem;font-weight:800;letter-spacing:.14em}
-        .bm-online-header h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.2rem,5vw,3.5rem);font-weight:500;letter-spacing:-.04em;margin:10px 0}
-        .bm-online-header h1 em{color:#36d6c5}
-        .bm-online-header p,.bm-online-panel p{color:#9aacc2;line-height:1.7}
-        .bm-online-header a,.bm-online-panel a{color:#55e2d0;text-decoration:none;font-weight:700}
-        .bm-online-layout{display:grid;grid-template-columns:minmax(0, min(66%,680px)) minmax(240px,1fr);gap:22px;align-items:start}
-        .bm-online-board-panel,.bm-online-panel{padding:20px;border:1px solid rgba(54,214,197,.18);border-radius:15px;background:linear-gradient(145deg,#102238,#0b192a);box-shadow:0 20px 55px rgba(0,0,0,.2)}
-        .bm-online-board{width:100%;padding:7px;border:1px solid rgba(217,183,110,.2);border-radius:9px;background:#091626;line-height:0}
-        .bm-online-clock{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;color:#9aacc2}
-        .bm-online-clock strong{font-size:1.5rem;font-variant-numeric:tabular-nums;color:#edf6ff}
-        .bm-online-clock.active strong{color:#55e2d0}
-        .bm-online-panel h2{margin:12px 0;font-size:1.5rem}
-        .bm-online-turn{display:flex;justify-content:space-between;padding:14px 0;border-top:1px solid rgba(255,255,255,.09);color:#9aacc2;font-size:.85rem}
-        .bm-online-turn strong{color:#edf6ff}
-        .bm-online-notice,.bm-online-panel{padding:24px;border:1px solid rgba(54,214,197,.18);border-radius:12px;background:#102238}
-        .bm-online-game>p{color:#edf6ff}
-        @media(max-width:800px){.bm-online-layout{grid-template-columns:1fr}.bm-online-header{align-items:flex-start;flex-direction:column}}
+        .bm-online-game{min-height:calc(100vh - 78px);padding:38px 22px 54px;background:radial-gradient(ellipse at 48% 0%,rgba(54,214,197,.12),transparent 44%),radial-gradient(ellipse at 100% 65%,rgba(46,91,139,.12),transparent 38%),#07111f;color:#edf6ff}
+        .bm-online-wrap{width:min(100%,1240px);margin:0 auto}.bm-online-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:25px}
+        .bm-online-eyebrow{color:#55e2d0;font-size:.66rem;font-weight:850;letter-spacing:.16em}.bm-online-header h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.25rem,5vw,3.3rem);font-weight:500;letter-spacing:-.045em;margin:7px 0}.bm-online-header h1 em{color:#36d6c5}.bm-online-header p{color:#91a5bb;margin:0;font-size:.88rem}.bm-online-header p i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#55e2d0;margin:0 9px 3px}
+        .bm-header-actions{display:flex;align-items:center;gap:22px}.bm-header-actions>a,.bm-game-actions>a{color:#55e2d0;text-decoration:none;font-size:.85rem;font-weight:750}.bm-connection{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(255,255,255,.1);border-radius:30px;color:#aab9ca;font-size:.75rem}.bm-connection b,.bm-live-tag b{width:7px;height:7px;background:#e7b65f;border-radius:50%;display:inline-block}.bm-connection.online b,.bm-live-tag b{background:#55e2a5;box-shadow:0 0 10px #55e2a5}
+        .bm-online-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.82fr);gap:20px;align-items:start}.bm-play-area,.bm-online-panel{border:1px solid rgba(89,174,190,.17);border-radius:18px;background:linear-gradient(145deg,rgba(17,38,59,.97),rgba(9,24,40,.98));box-shadow:0 24px 65px rgba(0,0,0,.24);overflow:hidden}
+        .bm-playerbar{min-height:78px;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:12px;border-bottom:1px solid rgba(255,255,255,.055)}.bm-playerbar:last-of-type{border-top:1px solid rgba(255,255,255,.055);border-bottom:0}.bm-playerbar.active{background:linear-gradient(90deg,rgba(54,214,197,.09),transparent 70%)}
+        .bm-playeridentity,.bm-player-meta{display:flex;align-items:center;gap:12px}.bm-avatar{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#d8bd82,#8d7045);color:#172234;font-size:.78rem;font-weight:900}.bm-avatar.self{background:linear-gradient(145deg,#4ddbc9,#167f80)}.bm-playeridentity strong{display:block;font-size:.88rem}.bm-playeridentity small{display:block;color:#8fa4b9;font-size:.7rem;margin-top:3px}.bm-captures{color:#d5dfeb;letter-spacing:2px;font-size:1rem;min-width:22px}.bm-clock{min-width:104px;text-align:center;padding:9px 13px;border-radius:9px;background:#071321;border:1px solid rgba(255,255,255,.08);font-size:1.25rem;font-weight:850;font-variant-numeric:tabular-nums;color:#eaf2fa}.bm-clock.active{color:#071b24;background:#55e2d0;border-color:#55e2d0}
+        .bm-board-shell{padding:14px 18px;background:linear-gradient(135deg,#0b1b2c,#0a1726)}.bm-board-frame{width:min(100%,690px);margin:0 auto;padding:7px;border:1px solid rgba(214,184,119,.28);border-radius:11px;background:#071321;box-shadow:0 12px 35px rgba(0,0,0,.3);line-height:0}.bm-board-footer{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;color:#8fa4b9;font-size:.7rem}.bm-board-footer span:first-child{color:#55e2d0;font-weight:800}.bm-board-footer b{color:#55e2d0;margin:0 4px}
+        .bm-online-panel{padding:21px}.bm-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.bm-panel-heading h2{font-size:1.35rem;margin:8px 0 0;letter-spacing:-.025em}.bm-live-tag{display:flex;align-items:center;gap:6px;color:#8fa4b9;font-size:.64rem;letter-spacing:.12em;font-weight:800}.bm-turn-card{display:flex;align-items:center;gap:12px;padding:15px;margin:20px 0 14px;border:1px solid rgba(54,214,197,.17);border-radius:12px;background:rgba(54,214,197,.055)}.bm-turn-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:rgba(54,214,197,.12);font-size:1.25rem}.bm-turn-card small,.bm-stats small{display:block;color:#8fa4b9;font-size:.62rem;letter-spacing:.1em;font-weight:800}.bm-turn-card strong{display:block;margin-top:4px;font-size:.95rem}.bm-turn-pill{margin-left:auto;color:#aab9ca;font-size:.59rem;letter-spacing:.08em;font-weight:850}.bm-turn-pill.your-turn{color:#55e2d0}
+        .bm-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bm-stats>div{padding:13px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055)}.bm-stats strong{display:block;margin-top:6px;font-size:1.12rem;font-variant-numeric:tabular-nums}
+        .bm-move-section{margin-top:22px}.bm-section-title{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:11px}.bm-section-title h3{font-size:.9rem;margin:0}.bm-section-title span{color:#8297ac;font-size:.68rem}.bm-move-list{min-height:245px;max-height:330px;overflow:auto;padding:8px 2px}.bm-move-row{display:grid;grid-template-columns:34px 1fr 1fr;gap:10px;padding:9px 8px;border-radius:7px;font-size:.82rem}.bm-move-row:nth-child(odd){background:rgba(255,255,255,.035)}.bm-move-row span{color:#7890a7}.bm-move-row strong{font-weight:650}.bm-empty-moves{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8fa4b9}.bm-empty-moves>span{font-size:2rem;color:#55e2d0;opacity:.7}.bm-empty-moves p{margin:12px 0 4px;color:#d8e4ef;font-size:.85rem}.bm-empty-moves small{font-size:.72rem}
+        .bm-game-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px;padding-top:15px;border-top:1px solid rgba(255,255,255,.08)}.bm-game-actions span{color:#7f94a9;font-size:.68rem}.bm-online-foot{display:flex;justify-content:space-between;gap:10px;padding:20px 4px 0;color:#657d94;font-size:.65rem}.bm-online-foot span:first-child{letter-spacing:.15em;font-weight:900;color:#55e2d0}.bm-waiting,.bm-loading,.bm-error{padding:18px 20px;border:1px solid rgba(54,214,197,.18);border-radius:13px;background:#102238;color:#dceaf5;margin-bottom:18px}.bm-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55e2a5;margin-right:10px;box-shadow:0 0 12px #55e2a5}.bm-error{max-width:600px;margin:50px auto}.bm-error p{color:#9aacc2}.bm-error a{color:#55e2d0}
+        @media(max-width:900px){.bm-online-layout{grid-template-columns:1fr}.bm-online-panel{order:2}.bm-move-list{min-height:160px}.bm-online-header{align-items:flex-start}.bm-header-actions{align-items:flex-end;flex-direction:column;gap:10px}}
+        @media(max-width:560px){.bm-online-game{padding:25px 12px 40px}.bm-online-header{flex-direction:column}.bm-header-actions{width:100%;align-items:flex-start;flex-direction:row;justify-content:space-between}.bm-playerbar{padding:10px}.bm-board-shell{padding:8px}.bm-clock{min-width:86px;font-size:1.05rem;padding:8px}.bm-captures{display:none}.bm-online-panel{padding:16px}.bm-board-footer{padding:10px;font-size:.62rem}}
       `}</style>
     </main>
   );
