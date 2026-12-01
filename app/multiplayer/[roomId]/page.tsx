@@ -249,16 +249,16 @@ export default function MultiplayerGamePage() {
               <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
-            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard options={{
-              position: game.fen,
-              boardOrientation: playerColor,
-              allowDragging: canMove,
-              onPieceDrop: ({ sourceSquare, targetSquare }) => {
-                if (!sourceSquare || !targetSquare || !canMove) return false;
+            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard
+              position={game.fen}
+              boardOrientation={playerColor as "white" | "black"}
+              arePiecesDraggable={canMove}
+              onPieceDrop={(sourceSquare, targetSquare) => {
+                if (!canMove) return false;
                 submitMove(sourceSquare, targetSquare);
                 return true;
-              },
-            }} /></div></div>
+              }}
+            /></div></div>
             {room.status === "waiting" && (
               <div className="bm-start-area">
                 <button type="button" className="bm-start-button" onClick={startGame} disabled={startingGame || !room.guest_player_id}>
