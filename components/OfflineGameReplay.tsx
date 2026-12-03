@@ -21,11 +21,13 @@ export default function OfflineGameReplay({
   playerColor,
   result,
   createdAt,
+  gameId,
 }: {
   pgn: string;
   playerColor: "white" | "black";
   result: string;
   createdAt: string;
+  gameId: string;
 }) {
   const positions = useMemo(() => {
     const chess = new Chess();
@@ -146,7 +148,8 @@ export default function OfflineGameReplay({
             <Typography sx={{ fontWeight: 750 }}>{Math.floor(lastPly / 2)}</Typography>
             <Typography sx={{ color: "#9aacc2", mt: 2 }}>Navigate</Typography>
             <Typography sx={{ fontSize: 13 }}>Press Play to watch the full game automatically. You can pause, change playback speed, or navigate through moves manually at any time.</Typography>
-            <Button fullWidth href="/profile#offline-game-history" sx={{ mt: 3, color: "#36d6c5" }}>Back to profile</Button>
+            <Button fullWidth variant="contained" href={`/analysis?gameId=${encodeURIComponent(gameId)}`} sx={{ mt: 3, bgcolor: "#36d6c5", color: "#07111f", fontWeight: 800, "&:hover": { bgcolor: "#63e5d7" } }}>Analyze Game with Stockfish</Button>
+            <Button fullWidth href="/profile#offline-game-history" sx={{ mt: 1, color: "#36d6c5" }}>Back to profile</Button>
           </Paper>
         </Stack>
       </Box>
