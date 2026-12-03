@@ -67,7 +67,10 @@ export async function POST(request: Request) {
     const activeRemaining = game.active_color === "w" ? whiteRemaining : blackRemaining;
 
     if (activeRemaining > 0) {
-      return NextResponse.json({ error: "The active player's clock has not expired." }, { status: 409 });
+      return NextResponse.json(
+        { error: "The active player's clock has not expired.", remainingMs: activeRemaining, game },
+        { status: 409 }
+      );
     }
 
     const timeoutResult = game.active_color === "w" ? "Black wins on time" : "White wins on time";
