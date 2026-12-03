@@ -31,19 +31,24 @@ export default function EditProfilePage() {
         }
 
         if (!active) return;
-        const metadata = data.user.user_metadata || {};
-        setDisplayName(
-          typeof metadata.display_name === "string"
-            ? metadata.display_name
-            : ""
-        );
-        setUsername(
-          typeof metadata.username === "string"
-            ? metadata.username
-            : data.user.email?.split("@")[0] || ""
-        );
-        const savedAvatar =
-          typeof metadata.avatar_url === "string" ? metadata.avatar_url : "";
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("username, display_name, avatar_url")
+          .eq("id", data.user.id)
+          .single();
+
+        if (profileError) {
+          throw new Error(
+            profileError.message.includes("permission")
+              ? "BrilliMoves could not access your profile. Check the profiles table permissions in Supabase."
+              : "Your profile record could not be loaded. Please refresh or contact support."
+          );
+        }
+
+        if (!active) return;
+        setDisplayName(profile.display_name || "");
+        setUsername(profile.username || "");
+        const savedAvatar = profile.avatar_url || "";
         setAvatarUrl(savedAvatar);
         setPreviewUrl(savedAvatar);
         setEmail(data.user.email || "");
@@ -130,16 +135,38 @@ export default function EditProfilePage() {
         nextAvatarUrl = publicUrlData.publicUrl;
       }
 
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
+      const { data: existingUsername, error: usernameCheckError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", cleanUsername)
+        .neq("id", userData.user.id)
+        .maybeSingle();
+
+      if (usernameCheckError) {
+        throw new Error("Could not verify username availability. Please try again.");
+      }
+      if (existingUsername) {
+        throw new Error("That username is already taken. Please choose another.");
+      }
+
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({
           display_name: cleanName,
           username: cleanUsername,
           avatar_url: nextAvatarUrl,
-        },
-      });
+        })
+        .eq("id", userData.user.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        if (updateError.code === "23505") {
+          throw new Error("That username is already taken. Please choose another.");
+        }
+        throw updateError;
+      }
 
+      setUsername(cleanUsername);
+      setDisplayName(cleanName);
       setAvatarUrl(nextAvatarUrl);
       setAvatarFile(null);
       setMessage("Your profile has been updated.");
@@ -223,7 +250,7 @@ export default function EditProfilePage() {
                 required
               />
             </div>
-            <span>3–20 characters. Letters, numbers and underscores only. Usernames are not yet checked for uniqueness.</span>
+            <span>3–20 characters. Letters, numbers and underscores only. Usernames must be unique.</span>
           </label>
 
           <label className="bm-edit-label">
