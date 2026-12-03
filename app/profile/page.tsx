@@ -86,7 +86,7 @@ export default async function ProfilePage() {
           : "Not rated yet",
     };
   }).concat([
-    { label: "PUZZLES", symbol: "♟", value: "Ready?", note: "Train your tactics", tone: "orange" },
+    { mode: "puzzles", label: "PUZZLES", symbol: "♟", value: "Ready?", note: "Train your tactics", tone: "orange" },
   ]);
 
   return (
