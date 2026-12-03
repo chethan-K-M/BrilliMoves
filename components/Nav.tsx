@@ -10,6 +10,7 @@ const navigation = [
   { label: "Analysis", href: "/analysis" },
   { label: "Play Chess", href: "/play" },
   { label: "Multiplayer", href: "/multiplayer" },
+  { label: "Leaderboard", href: "/leaderboard" },
   { label: "Puzzles", href: "/puzzles" },
 ];
 
