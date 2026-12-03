@@ -5,6 +5,17 @@ import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 
+const replayDateFormatter = new Intl.DateTimeFormat("en-IN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
 export default function OfflineGameReplay({
   pgn,
   playerColor,
@@ -78,7 +89,7 @@ export default function OfflineGameReplay({
       <Box sx={{ maxWidth: 1100, mx: "auto" }}>
         <Typography sx={{ color: "#d9b76e", letterSpacing: ".2em", fontSize: 11, fontWeight: 800 }}>BRILLIMOVES · GAME REVIEW</Typography>
         <Typography component="h1" sx={{ fontSize: { xs: 28, sm: 38 }, fontWeight: 900, mt: 1 }}>Offline game replay</Typography>
-        <Typography sx={{ color: "#9aacc2", mt: 1 }}>{result} · Played as {playerColor} · {new Date(createdAt).toLocaleString()}</Typography>
+        <Typography sx={{ color: "#9aacc2", mt: 1 }}>{result} · Played as {playerColor} · {replayDateFormatter.format(new Date(createdAt))}</Typography>
 
         <Stack direction={{ xs: "column", md: "row" }} spacing={3} sx={{ mt: 3, alignItems: "flex-start" }}>
           <Box sx={{ width: "100%", maxWidth: 660, mx: "auto" }}>
