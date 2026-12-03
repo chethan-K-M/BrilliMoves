@@ -415,8 +415,10 @@ export default function MultiplayerGamePage() {
   const bottomClock = bottomIsWhite ? clockWhite : clockBlack;
   const topName = topIsWhite ? "White player" : "Black player";
   const bottomName = topIsWhite ? "Black player" : "White player";
-  const whiteRating = matchRatings[room.host_player_id];
-  const blackRating = room.guest_player_id ? matchRatings[room.guest_player_id] : undefined;
+  const whiteRating = matchRatings[room.host_player_id] ?? 1200;
+  const blackRating = room.guest_player_id
+    ? matchRatings[room.guest_player_id] ?? 1200
+    : undefined;
   const topRating = topIsWhite ? whiteRating : blackRating;
   const bottomRating = bottomIsWhite ? whiteRating : blackRating;
   const topActive = game.active_color === (topIsWhite ? "w" : "b");
