@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { createClient } from "../../../lib/supabase/client";
@@ -184,6 +184,7 @@ export default function MultiplayerGamePage() {
   useEffect(() => {
     if (!game || room?.status !== "active" || game.result || timeoutSubmitting || activeClock > 0) return;
     setTimeoutSubmitting(true);
+    let retryScheduled = false;
     void fetch("/api/multiplayer/timeout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -193,12 +194,19 @@ export default function MultiplayerGamePage() {
         const payload = await response.json();
         if (payload.game) setGame(payload.game as GameState);
         if (payload.room) setRoom(payload.room as GameRoom);
+        if (response.status === 409 && typeof payload.remainingMs === "number") {
+          retryScheduled = true;
+          window.setTimeout(() => setTimeoutSubmitting(false), Math.max(100, Math.min(1000, payload.remainingMs + 50)));
+          return;
+        }
         if (!response.ok && !payload.game) {
           setMoveError(payload.error || "Could not confirm the timeout result.");
         }
       })
       .catch(() => setMoveError("Could not confirm the timeout result. Please refresh the game."))
-      .finally(() => setTimeoutSubmitting(false));
+      .finally(() => {
+        if (!retryScheduled) setTimeoutSubmitting(false);
+      });
   }, [activeClock, game, room, timeoutSubmitting]);
 
   useEffect(() => {
@@ -290,7 +298,7 @@ export default function MultiplayerGamePage() {
   }
 
   const customSquareStyles = useMemo(() => {
-    const styles: Record<string, React.CSSProperties> = {};
+    const styles: Record<string, CSSProperties> = {};
     if (selectedSquare) {
       styles[selectedSquare] = {
         boxShadow: "inset 0 0 0 999px rgba(85, 226, 208, 0.30)",
