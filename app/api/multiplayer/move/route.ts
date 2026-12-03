@@ -183,7 +183,44 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (updateError || !updated) {
-      return NextResponse.json({ error: "Another move was recorded first. Refresh the board and try again." }, { status: 409 });
+      const { data: latestGame, error: latestGameError } = await admin
+        .from("games")
+        .select("*")
+        .eq("id", game.id)
+        .maybeSingle();
+
+      console.error("Multiplayer move save conflict:", {
+        roomId: body.roomId,
+        gameId: game.id,
+        playerId: authData.user.id,
+        from: body.from,
+        to: body.to,
+        attemptedFen: nextGame.fen,
+        expectedPreviousFen: game.fen,
+        updateError: updateError ? {
+          code: updateError.code,
+          message: updateError.message,
+          details: updateError.details,
+          hint: updateError.hint,
+        } : null,
+        latestGameError: latestGameError ? {
+          code: latestGameError.code,
+          message: latestGameError.message,
+        } : null,
+        latestFen: latestGame?.fen ?? null,
+        latestResult: latestGame?.result ?? null,
+      });
+
+      return NextResponse.json(
+        {
+          error: updateError
+            ? "The database could not save this move. Check the server terminal for details."
+            : "The game state changed while this move was being saved. The latest board has been loaded.",
+          game: latestGame || undefined,
+          conflict: true,
+        },
+        { status: 409 }
+      );
     }
 
     if (result) {
