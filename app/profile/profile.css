@@ -79,3 +79,8 @@
         @media(max-width:760px){.bm-profile-page{padding:24px 15px 55px}.bm-profile-hero{align-items:flex-start;flex-direction:column;padding:23px}.bm-profile-hero-actions{width:100%}.bm-profile-hero-actions>*{flex:1}.bm-profile-hero-actions form{display:flex}.bm-profile-signout{width:100%}.bm-profile-layout{grid-template-columns:minmax(0,1fr)}.bm-profile-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.bm-progress-card,.bm-account-card{grid-column:1/-1}.bm-profile-tabs{padding-inline:5px}.bm-profile-tabs a{padding:15px 12px;font-size:.75rem}}
         @media(max-width:520px){.bm-profile-identity{align-items:flex-start;gap:14px}.bm-profile-avatar{flex-basis:72px;width:72px;height:72px;border-radius:13px;font-size:1.8rem}.bm-profile-name-row{gap:7px}.bm-profile-name-row h1{font-size:1.35rem}.bm-member-chip{font-size:.5rem}.bm-profile-meta{gap:8px 13px;font-size:.68rem}.bm-rating-card{min-height:142px;padding:14px}.bm-rating-value{font-size:1.45rem}.bm-empty-state{align-items:flex-start;padding:18px}.bm-empty-actions{margin-left:0}.bm-empty-actions>*{flex:1}.bm-panel-heading{padding:16px}.bm-history-empty{padding:18px}.bm-profile-sidebar{grid-template-columns:minmax(0,1fr)}.bm-progress-card,.bm-account-card{grid-column:auto}}
         @media(prefers-reduced-motion:reduce){.bm-profile-page *{scroll-behavior:auto!important;transition:none!important}}
+
+.bm-rating-grid-link{display:flex;justify-content:flex-end;margin:-12px 2px 28px}
+.bm-rating-grid-link a{color:#55d9c8;font-size:.78rem;font-weight:800;text-decoration:none}
+.bm-rating-grid-link a:hover{color:#8ceadd}
+.bm-rating-grid-link a span{margin-left:5px}
