@@ -171,7 +171,6 @@ export default function PlayBoard() {
   const [engineError, setEngineError] = useState("");
   const [queuedPremove, setQueuedPremove] = useState<{ from: Square; to: Square } | null>(null);
   const queuedPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
-  const [premoveExecuted, setPremoveExecuted] = useState(false);
   const premoveExecutedRef = useRef(false);
   const sideRef = useRef<Color>("w");
 
@@ -340,10 +339,9 @@ export default function PlayBoard() {
             [player]: previous[player] + incrementSeconds,
           }));
           premoveExecutedRef.current = true;
-          setPremoveExecuted(true);
         } catch {
           premoveExecutedRef.current = false;
-          setPremoveExecuted(false);
+          clockHistory.current.pop();
         }
       }
 
@@ -398,7 +396,6 @@ export default function PlayBoard() {
     setSelectedSquare(null);
     clearPremove();
     premoveExecutedRef.current = false;
-    setPremoveExecuted(false);
 
     updateClocks((previous) => ({
       ...previous,
@@ -420,7 +417,6 @@ export default function PlayBoard() {
     sideRef.current = newSide;
     clearPremove();
     premoveExecutedRef.current = false;
-    setPremoveExecuted(false);
     setSelectedSquare(null);
     setFen(game.current.fen());
     setThinking(false);
@@ -457,7 +453,6 @@ export default function PlayBoard() {
       currentGame.undo();
       snapshot = clockHistory.current.pop() ?? snapshot;
       premoveExecutedRef.current = false;
-      setPremoveExecuted(false);
     }
 
     if (
