@@ -147,19 +147,10 @@ const textFieldSx = {
   },
 };
 
-function formatTime(seconds: number): string {
-  const total = Math.max(0, Math.ceil(seconds));
-  const minutes = Math.floor(total / 60);
-  const secs = total % 60;
-
-  return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
 export default function PlayBoard() {
   const game = useRef(new Chess());
   const engine = useRef<Engine | undefined>(undefined);
   const generation = useRef(0);
-  const lastTick = useRef(Date.now());
 
   const initialClocks: Clocks = { w: 600, b: 600 };
 
@@ -185,11 +176,9 @@ export default function PlayBoard() {
     setQueuedPremove(null);
   };
 
-  const [baseMinutes, setBaseMinutes] = useState(10);
-  const [incrementSeconds, setIncrementSeconds] = useState(0);
-  const [clocks, setClocksState] = useState<Clocks>(initialClocks);
+  const incrementSeconds = 0;
+  const [, setClocksState] = useState<Clocks>(initialClocks);
   const clocksRef = useRef<Clocks>(initialClocks);
-  const [clockStarted, setClockStarted] = useState(false);
   const [timeExpired, setTimeExpired] = useState<Color | null>(null);
   const timeExpiredRef = useRef<Color | null>(null);
 
@@ -208,16 +197,16 @@ export default function PlayBoard() {
 
   const resetClocks = () => {
     const fresh = {
-      w: baseMinutes * 60,
-      b: baseMinutes * 60,
+      w: 600,
+      b: 600,
     };
 
     clocksRef.current = fresh;
     setClocksState(fresh);
     clockHistory.current = [];
-    setClockStarted(false);
+
     updateExpired(null);
-    lastTick.current = Date.now();
+
   };
 
   useEffect(() => {
@@ -227,44 +216,6 @@ export default function PlayBoard() {
       engine.current = undefined;
     };
   }, []);
-
-  // Chess clock: the side to move loses time, even while Stockfish thinks.
-  useEffect(() => {
-    lastTick.current = Date.now();
-
-    const timer = setInterval(() => {
-      const now = Date.now();
-      const elapsed = (now - lastTick.current) / 1000;
-      lastTick.current = now;
-
-      if (
-        !clockStarted ||
-        timeExpiredRef.current ||
-        game.current.isGameOver()
-      ) {
-        return;
-      }
-
-      const color = game.current.turn() as Color;
-      const remaining = clocksRef.current[color] - elapsed;
-
-      if (remaining <= 0) {
-        updateClocks((previous) => ({
-          ...previous,
-          [color]: 0,
-        }));
-        updateExpired(color);
-        setClockStarted(false);
-      } else {
-        updateClocks((previous) => ({
-          ...previous,
-          [color]: remaining,
-        }));
-      }
-    }, 100);
-
-    return () => clearInterval(timer);
-  }, [clockStarted, fen]);
 
   const reply = useCallback(async () => {
     const currentGame = game.current;
@@ -402,7 +353,6 @@ export default function PlayBoard() {
       [mover]: previous[mover] + incrementSeconds,
     }));
 
-    setClockStarted(true);
     setFen(currentGame.fen());
     void reply();
 
@@ -425,7 +375,7 @@ export default function PlayBoard() {
 
     // When playing Black, Stockfish makes the first move as White.
     if (newSide === "b") {
-      setClockStarted(true);
+
       void reply();
     }
   };
@@ -468,10 +418,9 @@ export default function PlayBoard() {
       setClocksState({ ...snapshot });
     }
 
-    setClockStarted(currentGame.history().length > 0);
     updateExpired(null);
     clearPremove();
-    lastTick.current = Date.now();
+
     setFen(currentGame.fen());
   };
 
@@ -626,12 +575,7 @@ export default function PlayBoard() {
                   ? "Your move"
                   : "Computer to move";
 
-  const settingsLocked =
-    clockStarted ||
-    thinking ||
-    moveHistory.length > 0;
-
-  const statusIsDanger =
+const statusIsDanger =
     Boolean(timeExpired) ||
     currentGame.isCheckmate() ||
     currentGame.isCheck();
@@ -1011,170 +955,6 @@ export default function PlayBoard() {
                   </Button>
                 </Box>
               )}
-
-              <Divider sx={{ borderColor: COLORS.border }} />
-
-              {/* Chess clock settings */}
-              <Box>
-                <Typography sx={sectionTitleSx} variant="subtitle1">
-                  Chess Clock
-                </Typography>
-
-                <Typography
-                  sx={{ color: COLORS.muted, fontSize: 11, mt: 0.4, mb: 1.5 }}
-                >
-                  Set the starting time and increment.
-                </Typography>
-
-                <Stack
-                  direction={{ xs: "column", sm: "row" }}
-                  spacing={1.2}
-                >
-                  <TextField
-                    label="Minutes per player"
-                    type="number"
-                    size="small"
-                    value={baseMinutes}
-                    disabled={settingsLocked}
-                    inputProps={{ min: 1, max: 180 }}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-
-                      if (
-                        Number.isInteger(value) &&
-                        value >= 1 &&
-                        value <= 180
-                      ) {
-                        setBaseMinutes(value);
-
-                        const fresh = {
-                          w: value * 60,
-                          b: value * 60,
-                        };
-
-                        clocksRef.current = fresh;
-                        setClocksState(fresh);
-                      }
-                    }}
-                    fullWidth
-                    sx={textFieldSx}
-                  />
-
-                  <TextField
-                    label="Increment (seconds)"
-                    type="number"
-                    size="small"
-                    value={incrementSeconds}
-                    disabled={settingsLocked}
-                    inputProps={{ min: 0, max: 60 }}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-
-                      if (
-                        Number.isInteger(value) &&
-                        value >= 0 &&
-                        value <= 60
-                      ) {
-                        setIncrementSeconds(value);
-                      }
-                    }}
-                    fullWidth
-                    sx={textFieldSx}
-                  />
-                </Stack>
-
-                <Typography
-                  sx={{
-                    color: COLORS.muted,
-                    fontSize: 10,
-                    lineHeight: 1.6,
-                    mt: 1,
-                  }}
-                >
-                  Increment is added after each completed move. Start a new
-                  game to change settings once play begins.
-                </Typography>
-              </Box>
-
-              {/* Player clocks */}
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 1.2,
-                }}
-              >
-                {(["w", "b"] as Color[]).map((color) => {
-                  const isActive =
-                    !finished &&
-                    clockStarted &&
-                    currentGame.turn() === color;
-
-                  const label =
-                    color === side ? "You" : "Stockfish";
-
-                  return (
-                    <Box
-                      key={color}
-                      sx={{
-                        p: { xs: 1.3, sm: 1.6 },
-                        textAlign: "center",
-                        borderRadius: 2.5,
-                        border: `1px solid ${
-                          isActive ? COLORS.teal : COLORS.border
-                        }`,
-                        background: isActive
-                          ? "rgba(54,214,197,0.09)"
-                          : "rgba(7,17,31,0.35)",
-                        boxShadow: isActive
-                          ? "0 0 20px rgba(54,214,197,0.07)"
-                          : "none",
-                        transition: "all 180ms ease",
-                      }}
-                    >
-                      <Typography
-                        sx={{
-                          color: COLORS.muted,
-                          fontSize: 10,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {label} · {color === "w" ? "White" : "Black"}
-                      </Typography>
-
-                      <Typography
-                        sx={{
-                          color:
-                            clocks[color] <= 10
-                              ? COLORS.danger
-                              : COLORS.text,
-                          fontSize: { xs: "1.6rem", sm: "1.9rem" },
-                          fontWeight: 800,
-                          fontVariantNumeric: "tabular-nums",
-                          letterSpacing: "-0.04em",
-                          mt: 0.3,
-                        }}
-                      >
-                        {formatTime(clocks[color])}
-                      </Typography>
-
-                      {isActive && (
-                        <Typography
-                          sx={{
-                            color: COLORS.teal,
-                            fontSize: 9,
-                            fontWeight: 800,
-                            letterSpacing: "0.13em",
-                            mt: 0.2,
-                          }}
-                        >
-                          RUNNING
-                        </Typography>
-                      )}
-                    </Box>
-                  );
-                })}
-              </Box>
 
               <Divider sx={{ borderColor: COLORS.border }} />
 
