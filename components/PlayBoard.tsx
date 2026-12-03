@@ -24,6 +24,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Engine } from "../lib/engine";
+import { createClient } from "../lib/supabase/client";
 
 const LEVELS: [number, number][] = [
   [0, 50],
@@ -151,10 +152,13 @@ export default function PlayBoard() {
   const game = useRef(new Chess());
   const engine = useRef<Engine | undefined>(undefined);
   const generation = useRef(0);
+  const sessionIdRef = useRef(0);
+  const savedSessionRef = useRef<number | null>(null);
 
   const initialClocks: Clocks = { w: 600, b: 600 };
 
   const [fen, setFen] = useState(game.current.fen());
+  const [saveStatus, setSaveStatus] = useState("");
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [level, setLevel] = useState(4);
   const [side, setSide] = useState<Color>("w");
@@ -361,6 +365,8 @@ export default function PlayBoard() {
 
   const start = (newSide: Color) => {
     generation.current++;
+    sessionIdRef.current++;
+    setSaveStatus("");
     game.current = new Chess();
 
     setSide(newSide);
@@ -579,6 +585,55 @@ const statusIsDanger =
     Boolean(timeExpired) ||
     currentGame.isCheckmate() ||
     currentGame.isCheck();
+
+  useEffect(() => {
+    if (!finished || savedSessionRef.current === sessionIdRef.current) return;
+
+    const sessionId = sessionIdRef.current;
+    savedSessionRef.current = sessionId;
+    let cancelled = false;
+
+    const saveCompletedGame = async () => {
+      try {
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!user) {
+          if (!cancelled) setSaveStatus("Sign in to save this game to your history.");
+          return;
+        }
+
+        const draw = currentGame.isDraw() || currentGame.isStalemate() || currentGame.isInsufficientMaterial();
+        const winnerColor: Color | null = timeExpired
+          ? (timeExpired === "w" ? "b" : "w")
+          : currentGame.isCheckmate()
+            ? (currentGame.turn() === "w" ? "b" : "w")
+            : null;
+        const winnerName = winnerColor === "w" ? "White" : "Black";
+        const result = draw ? "Draw" : winnerName + " wins " + (timeExpired ? "on time" : "by checkmate");
+        const termination = timeExpired ? "timeout" : currentGame.isCheckmate() ? "checkmate" : currentGame.isStalemate() ? "stalemate" : "draw";
+
+        const { error } = await supabase.from("offline_games").insert({
+          user_id: user.id,
+          player_color: side === "w" ? "white" : "black",
+          difficulty: level,
+          pgn: currentGame.pgn(),
+          final_fen: currentGame.fen(),
+          moves: currentGame.history({ verbose: true }),
+          result,
+          termination,
+        });
+        if (error) throw error;
+        if (!cancelled) setSaveStatus("Game saved to your profile.");
+      } catch (error) {
+        console.error("Could not save offline game:", error);
+        if (!cancelled) setSaveStatus("Game finished, but could not be saved. Please check your connection and try again.");
+      }
+    };
+
+    void saveCompletedGame();
+    return () => { cancelled = true; };
+  }, [finished, fen, side, level, timeExpired]);
 
   return (
     <Box
@@ -1105,6 +1160,7 @@ const statusIsDanger =
         </DialogTitle>
         <DialogContent>
           <Typography sx={{ color: COLORS.muted, fontSize: 14 }}>{resultReason}</Typography>
+          {saveStatus && <Typography role="status" sx={{ color: saveStatus.startsWith("Game saved") ? COLORS.teal : COLORS.muted, fontSize: 12, mt: 1.5 }}>{saveStatus}</Typography>}
         </DialogContent>
         <DialogActions sx={{ justifyContent: "center", pb: 2.5 }}>
           <Button onClick={() => start(side)} sx={tealButtonSx}>Play Again</Button>
