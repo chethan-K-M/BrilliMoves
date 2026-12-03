@@ -89,10 +89,99 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (timeoutError || !timedOut) {
-      const { data: latestGame } = await admin.from("games").select("*").eq("id", game.id).maybeSingle();
-      const { data: latestRoom } = await admin.from("game_rooms").select("*").eq("id", room.id).maybeSingle();
-      if (latestGame?.result) return NextResponse.json({ game: latestGame, room: latestRoom, alreadyFinished: true });
-      return NextResponse.json({ error: "The game changed while recording the timeout." }, { status: 409 });
+      // A move may have been committed between reading the clock and saving the timeout.
+      // Re-read the authoritative state instead of showing a stale "game changed" error.
+      const { data: latestGame } = await admin
+        .from("games")
+        .select("*")
+        .eq("id", game.id)
+        .maybeSingle();
+      const { data: latestRoom } = await admin
+        .from("game_rooms")
+        .select("*")
+        .eq("id", room.id)
+        .maybeSingle();
+
+      if (!latestGame) {
+        return NextResponse.json({ error: "The latest game state could not be loaded." }, { status: 500 });
+      }
+      if (latestGame.result) {
+        if (latestRoom?.status === "active") {
+          await admin.from("game_rooms").update({ status: "finished" }).eq("id", room.id);
+        }
+        return NextResponse.json({ game: latestGame, room: latestRoom, alreadyFinished: true });
+      }
+
+      const latestNow = Date.now();
+      const latestElapsed = latestGame.last_move_at
+        ? Math.max(0, latestNow - new Date(latestGame.last_move_at).getTime())
+        : 0;
+      const latestWhiteRemaining = Math.max(
+        0,
+        Number(latestGame.white_time_ms) - (latestGame.active_color === "w" ? latestElapsed : 0)
+      );
+      const latestBlackRemaining = Math.max(
+        0,
+        Number(latestGame.black_time_ms) - (latestGame.active_color === "b" ? latestElapsed : 0)
+      );
+      const latestActiveRemaining =
+        latestGame.active_color === "w" ? latestWhiteRemaining : latestBlackRemaining;
+
+      // The opponent's move may have just started their clock. Ask the client to
+      // retry when that clock reaches zero rather than treating the race as an error.
+      if (latestActiveRemaining > 0) {
+        return NextResponse.json(
+          { game: latestGame, room: latestRoom, remainingMs: latestActiveRemaining, retry: true },
+          { status: 409 }
+        );
+      }
+
+      const latestTimeoutResult =
+        latestGame.active_color === "w" ? "Black wins on time" : "White wins on time";
+      const { data: retriedTimeout, error: retryError } = await admin
+        .from("games")
+        .update({
+          white_time_ms: latestWhiteRemaining,
+          black_time_ms: latestBlackRemaining,
+          result: latestTimeoutResult,
+          updated_at: new Date(latestNow).toISOString(),
+        })
+        .eq("id", latestGame.id)
+        .eq("fen", latestGame.fen)
+        .is("result", null)
+        .select("*")
+        .maybeSingle();
+
+      if (retryError || !retriedTimeout) {
+        const { data: finalGame } = await admin
+          .from("games")
+          .select("*")
+          .eq("id", game.id)
+          .maybeSingle();
+        const { data: finalRoom } = await admin
+          .from("game_rooms")
+          .select("*")
+          .eq("id", room.id)
+          .maybeSingle();
+        if (finalGame?.result) {
+          return NextResponse.json({ game: finalGame, room: finalRoom, alreadyFinished: true });
+        }
+        return NextResponse.json(
+          { error: "The timeout could not be confirmed. The latest board has been refreshed.", game: finalGame || undefined, room: finalRoom || undefined },
+          { status: 409 }
+        );
+      }
+
+      const { data: retryFinishedRoom } = await admin
+        .from("game_rooms")
+        .update({ status: "finished" })
+        .eq("id", room.id)
+        .select("*")
+        .maybeSingle();
+      return NextResponse.json({
+        game: retriedTimeout,
+        room: retryFinishedRoom || { ...room, status: "finished" },
+      });
     }
 
     const { data: finishedRoom } = await admin
