@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
     if (activeRemaining > 0) {
       return NextResponse.json(
-        { error: "The active player's clock has not expired.", remainingMs: activeRemaining, game },
+        { error: "The active player's clock has not expired.", remainingMs: activeRemaining },
         { status: 409 }
       );
     }
