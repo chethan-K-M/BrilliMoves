@@ -2164,3 +2164,10 @@ select:disabled {
     font-size: 0.76rem;
   }
 }
+
+/* Keep the offline chess drag preview aligned slightly below the pointer.
+   react-chessboard centres its drag layer on the cursor; this small visual
+   correction compensates for the piece artwork appearing top-heavy. */
+.play-board-page div[style*="position: fixed"] > div[style*="translate("] {
+  translate: 0 6px !important;
+}
