@@ -20,20 +20,32 @@ export default async function ProfilePage() {
 
   if (error || !user) redirect("/login");
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, username, avatar_url")
+    .eq("id", user.id)
+    .maybeSingle();
+
   const displayName =
-    typeof user.user_metadata?.display_name === "string" &&
-    user.user_metadata.display_name.trim()
+    profile?.display_name?.trim() ||
+    (typeof user.user_metadata?.display_name === "string"
       ? user.user_metadata.display_name.trim()
-      : user.email?.split("@")[0] || "Chess player";
+      : "") ||
+    user.email?.split("@")[0] ||
+    "Chess player";
 
   const username =
-    typeof user.user_metadata?.username === "string" && user.user_metadata.username.trim()
+    profile?.username?.trim() ||
+    (typeof user.user_metadata?.username === "string"
       ? user.user_metadata.username.trim()
-      : user.email?.split("@")[0] || "player";
+      : "") ||
+    user.email?.split("@")[0] ||
+    "player";
   const avatarUrl =
-    typeof user.user_metadata?.avatar_url === "string"
+    profile?.avatar_url ||
+    (typeof user.user_metadata?.avatar_url === "string"
       ? user.user_metadata.avatar_url
-      : "";
+      : "");
   const initials = displayName
     .split(/\s+/)
     .map((part: string) => part[0])
