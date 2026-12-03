@@ -441,7 +441,7 @@ export default function MultiplayerGamePage() {
         <div className="bm-online-layout">
           <section className="bm-play-area">
             <div className={topActive ? "bm-playerbar active" : "bm-playerbar"}>
-              <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}{topRating !== undefined ? ` · ${topRating.toLocaleString("en-US")} rating` : ""}</small></div></div>
+              <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}{topRating !== undefined ? ` · ${room.game_mode.toUpperCase()} rating · ${topRating.toLocaleString("en-US")}` : ""}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
             <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard
@@ -470,7 +470,7 @@ export default function MultiplayerGamePage() {
             )}
             {startError && <div className="bm-move-error" role="alert">{startError}</div>}
             <div className={bottomActive ? "bm-playerbar active" : "bm-playerbar"}>
-              <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}{bottomRating !== undefined ? ` · ${bottomRating.toLocaleString("en-US")} rating` : ""}</small></div></div>
+              <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}{bottomRating !== undefined ? ` · ${room.game_mode.toUpperCase()} rating · ${bottomRating.toLocaleString("en-US")}` : ""}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
             </div>
             <div className="bm-board-footer"><span>{submittingMove ? "Sending move…" : isMyTurn && room.status === "active" ? "Your turn · click a piece and destination, or drag to move" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>{moveError && <div className="bm-move-error" role="alert">{moveError}</div>}
