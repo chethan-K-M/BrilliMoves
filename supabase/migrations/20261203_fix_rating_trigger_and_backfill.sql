@@ -129,6 +129,36 @@ create trigger games_apply_brillimoves_rating
   when (old.result is null and new.result is not null)
   execute function public.apply_brillimoves_game_rating();
 
+-- Give every registered player a visible provisional rating in all three modes.
+create or replace function public.initialize_brillimoves_player_ratings()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.player_ratings (user_id, game_mode)
+  values
+    (new.id, 'rapid'),
+    (new.id, 'blitz'),
+    (new.id, 'bullet')
+  on conflict (user_id, game_mode) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists profiles_initialize_brillimoves_ratings on public.profiles;
+create trigger profiles_initialize_brillimoves_ratings
+  after insert on public.profiles
+  for each row
+  execute function public.initialize_brillimoves_player_ratings();
+
+insert into public.player_ratings (user_id, game_mode)
+select p.id, modes.game_mode
+from public.profiles p
+cross join (values ('rapid'), ('blitz'), ('bullet')) as modes(game_mode)
+on conflict (user_id, game_mode) do nothing;
+
 -- Re-run rating processing for already completed eligible games that have no event.
 -- The temporary NULL and restore happen inside this transaction, so other sessions
 -- never observe an unfinished game. Existing events prevent duplicate rating changes.
