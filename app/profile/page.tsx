@@ -109,6 +109,11 @@ export default async function ProfilePage() {
     ? await supabase.from("profiles").select("id, display_name, username").in("id", opponentIds)
     : { data: [] };
   const opponentById = new Map((opponentProfiles || []).map((item) => [item.id, item]));
+  const { data: offlineGames } = await supabase.from("offline_games")
+    .select("id, player_color, difficulty, moves, result, termination, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
   const history = (completedGames || []).map((game) => {
     const room = roomById.get(game.room_id);
     const opponentId = room && (room.host_player_id === user.id ? room.guest_player_id : room.host_player_id);
@@ -208,6 +213,25 @@ export default async function ProfilePage() {
               </div>
             </section>
 
+            <section className="bm-dashboard-panel" id="offline-game-history">
+              <div className="bm-panel-heading">
+                <div><span className="bm-section-kicker">AGAINST STOCKFISH</span><h2>Offline games</h2></div>
+                <Link href="/play" className="bm-panel-link">Play again ↗</Link>
+              </div>
+              {(offlineGames || []).length ? (
+                <div className="bm-history-list">
+                  {(offlineGames || []).map((game) => (
+                    <article className="bm-history-row" key={game.id}>
+                      <span className={"bm-history-result " + (game.result.toLowerCase().startsWith("draw") ? "draw" : game.result.toLowerCase().startsWith(game.player_color + " wins") ? "win" : "loss")}>{game.result.toLowerCase().startsWith("draw") ? "DRAW" : game.result.toLowerCase().startsWith(game.player_color + " wins") ? "WIN" : "LOSS"}</span>
+                      <div className="bm-history-opponent"><strong>vs Stockfish · Level {game.difficulty}</strong><small>{game.player_color.toUpperCase()} · {Array.isArray(game.moves) ? game.moves.length : 0} plies · {new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(game.created_at))}</small></div>
+                      <span className="bm-history-detail">{game.result}</span>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="bm-history-empty"><span className="bm-history-piece">♞</span><div><h3>No offline games saved yet</h3><p>Completed games against Stockfish will appear here.</p></div></div>
+              )}
+            </section>
             <section className="bm-dashboard-panel" id="game-history">
               <div className="bm-panel-heading">
                 <div>
