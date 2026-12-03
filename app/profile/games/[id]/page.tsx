@@ -26,6 +26,7 @@ export default async function OfflineReplayPage({
       playerColor={game.player_color}
       result={game.result}
       createdAt={game.created_at}
+      gameId={params.id}
     />
   );
 }
