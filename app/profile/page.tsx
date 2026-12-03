@@ -79,12 +79,16 @@ export default async function ProfilePage() {
     const rating = ratingByMode.get(mode.mode);
     return {
       ...mode,
-      value: rating ? Number(rating.rating).toLocaleString("en-US") : "—",
+      value: rating
+        ? Number(rating.rating).toLocaleString("en-US")
+        : playerRatingsError
+          ? "—"
+          : "1,200",
       note: rating
         ? `${rating.games_played} games · ${rating.wins} wins · ${rating.draws} draws`
         : playerRatingsError
           ? "Rating temporarily unavailable"
-          : "Not rated yet",
+          : "Provisional · 0 games",
     };
   }).concat([
     { mode: "puzzles", label: "PUZZLES", symbol: "♟", value: "Ready?", note: "Train your tactics", tone: "orange" },
