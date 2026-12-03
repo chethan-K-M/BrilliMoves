@@ -119,7 +119,7 @@ const inputSx = {
   },
 };
 
-export default function AnalysisBoard() {
+export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string }) {
   const [input, setInput] = useState("");
   const [pgn, setPgn] = useState("");
   const [title, setTitle] = useState("");
@@ -229,6 +229,14 @@ export default function AnalysisBoard() {
       }
     }
   }, []);
+
+  const initialPgnLoaded = useRef(false);
+
+  useEffect(() => {
+    if (!initialPgn || initialPgnLoaded.current) return;
+    initialPgnLoaded.current = true;
+    void open(initialPgn);
+  }, [initialPgn, open]);
 
   const classifications = useMemo(
     () => classifyAll(moves, evals),
