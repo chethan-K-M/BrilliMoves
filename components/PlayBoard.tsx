@@ -12,6 +12,10 @@ import { Chessboard } from "react-chessboard";
 import {
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Paper,
   Slider,
@@ -165,6 +169,22 @@ export default function PlayBoard() {
   const [side, setSide] = useState<Color>("w");
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState("");
+  const [queuedPremove, setQueuedPremove] = useState<{ from: Square; to: Square } | null>(null);
+  const queuedPremoveRef = useRef<{ from: Square; to: Square } | null>(null);
+  const [premoveExecuted, setPremoveExecuted] = useState(false);
+  const premoveExecutedRef = useRef(false);
+  const sideRef = useRef<Color>("w");
+
+  const queuePremove = (from: Square, to: Square) => {
+    queuedPremoveRef.current = { from, to };
+    setQueuedPremove({ from, to });
+    setSelectedSquare(null);
+  };
+
+  const clearPremove = () => {
+    queuedPremoveRef.current = null;
+    setQueuedPremove(null);
+  };
 
   const [baseMinutes, setBaseMinutes] = useState(10);
   const [incrementSeconds, setIncrementSeconds] = useState(0);
@@ -302,6 +322,31 @@ export default function PlayBoard() {
         [mover]: previous[mover] + incrementSeconds,
       }));
 
+      // Run a queued premove as soon as Stockfish completes its reply.
+      const pendingPremove = queuedPremoveRef.current;
+      clearPremove();
+      if (
+        pendingPremove &&
+        currentGame.turn() === sideRef.current &&
+        !currentGame.isGameOver() &&
+        !timeExpiredRef.current
+      ) {
+        try {
+          const player = currentGame.turn() as Color;
+          clockHistory.current.push({ ...clocksRef.current });
+          currentGame.move({ from: pendingPremove.from, to: pendingPremove.to, promotion: "q" });
+          updateClocks((previous) => ({
+            ...previous,
+            [player]: previous[player] + incrementSeconds,
+          }));
+          premoveExecutedRef.current = true;
+          setPremoveExecuted(true);
+        } catch {
+          premoveExecutedRef.current = false;
+          setPremoveExecuted(false);
+        }
+      }
+
       setFen(currentGame.fen());
     } catch (error) {
       if (requestId === generation.current) {
@@ -326,14 +371,18 @@ export default function PlayBoard() {
   ): boolean => {
     const currentGame = game.current;
 
-    if (
-      thinking ||
-      currentGame.isGameOver() ||
-      timeExpiredRef.current ||
-      currentGame.turn() !== side
-    ) {
+    if (currentGame.isGameOver() || timeExpiredRef.current) return false;
+
+    if (thinking && currentGame.turn() !== side) {
+      const piece = currentGame.get(from);
+      if (piece?.color === side && from !== to) {
+        queuePremove(from, to);
+        return true;
+      }
       return false;
     }
+
+    if (thinking || currentGame.turn() !== side) return false;
 
     const mover = currentGame.turn() as Color;
 
@@ -347,6 +396,9 @@ export default function PlayBoard() {
     }
 
     setSelectedSquare(null);
+    clearPremove();
+    premoveExecutedRef.current = false;
+    setPremoveExecuted(false);
 
     updateClocks((previous) => ({
       ...previous,
@@ -365,6 +417,10 @@ export default function PlayBoard() {
     game.current = new Chess();
 
     setSide(newSide);
+    sideRef.current = newSide;
+    clearPremove();
+    premoveExecutedRef.current = false;
+    setPremoveExecuted(false);
     setSelectedSquare(null);
     setFen(game.current.fen());
     setThinking(false);
@@ -397,6 +453,12 @@ export default function PlayBoard() {
     setSelectedSquare(null);
 
     let snapshot = clockHistory.current.pop();
+    if (premoveExecutedRef.current) {
+      currentGame.undo();
+      snapshot = clockHistory.current.pop() ?? snapshot;
+      premoveExecutedRef.current = false;
+      setPremoveExecuted(false);
+    }
 
     if (
       currentGame.history().length > 0 &&
@@ -413,6 +475,7 @@ export default function PlayBoard() {
 
     setClockStarted(currentGame.history().length > 0);
     updateExpired(null);
+    clearPremove();
     lastTick.current = Date.now();
     setFen(currentGame.fen());
   };
@@ -488,12 +551,12 @@ export default function PlayBoard() {
     const current = game.current;
 
     // Prevent moves when the game cannot accept input.
-    if (
-      thinking ||
-      current.isGameOver() ||
-      timeExpiredRef.current ||
-      current.turn() !== side
-    ) {
+    if (current.isGameOver() || timeExpiredRef.current) {
+      setSelectedSquare(null);
+      return;
+    }
+    const waitingForEngine = thinking && current.turn() !== side;
+    if (!waitingForEngine && (thinking || current.turn() !== side)) {
       setSelectedSquare(null);
       return;
     }
@@ -511,9 +574,8 @@ export default function PlayBoard() {
         (move) => move.to === square
       );
 
-      if (matchingMove) {
-        // Execute the move using the existing drop handler.
-        // Click-based pawn promotion defaults to queen.
+      if (matchingMove || waitingForEngine) {
+        // Queue the move while Stockfish is thinking; it is validated after its reply.
         drop(selectedSquare, square, "q");
         return;
       }
@@ -532,6 +594,24 @@ export default function PlayBoard() {
   };
 
   const finished = currentGame.isGameOver() || timeExpired !== null;
+  const winner: Color | null = timeExpired
+    ? (timeExpired === "w" ? "b" : "w")
+    : currentGame.isCheckmate()
+      ? (currentGame.turn() === "w" ? "b" : "w")
+      : null;
+  const isDrawResult = currentGame.isStalemate() || currentGame.isInsufficientMaterial() || (currentGame.isDraw() && !currentGame.isCheckmate());
+  const resultTitle = isDrawResult ? "DRAW" : winner === side ? "YOU WIN!" : "YOU LOSE";
+  const resultReason = timeExpired
+    ? `${timeExpired === "w" ? "White" : "Black"} ran out of time.`
+    : currentGame.isCheckmate()
+      ? "Checkmate!"
+      : currentGame.isStalemate()
+        ? "The game ended in stalemate."
+        : currentGame.isInsufficientMaterial()
+          ? "There is insufficient material to checkmate."
+          : currentGame.isDraw()
+            ? "The game ended in a draw."
+            : "";
 
   const status = timeExpired
     ? `Time out! ${timeExpired === "w" ? "White" : "Black"} loses on time.`
@@ -818,8 +898,18 @@ export default function PlayBoard() {
               >
                 Select a piece to see its legal moves, or drag it to a square.
                 Gold highlights show the previous move; red highlights show
-                check.
+                check. Queue a premove while Stockfish is thinking.
               </Typography>
+              {queuedPremove && (
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+                  <Typography sx={{ color: COLORS.gold, fontSize: 12, fontWeight: 700 }}>
+                    Premove queued: {queuedPremove.from} → {queuedPremove.to}
+                  </Typography>
+                  <Button size="small" onClick={clearPremove} sx={{ ...outlinedButtonSx, py: 0.4 }}>
+                    Cancel
+                  </Button>
+                </Box>
+              )}
             </Stack>
           </Paper>
 
@@ -1229,6 +1319,22 @@ export default function PlayBoard() {
           </Paper>
         </Box>
       </Box>
+
+      <Dialog
+        open={finished}
+        onClose={() => {}}
+        PaperProps={{ sx: { width: "min(420px, calc(100% - 32px))", textAlign: "center", p: 1.5, borderRadius: 4, color: COLORS.text, background: "linear-gradient(145deg, #142b40, #07111f)", border: `1px solid ${COLORS.border}`, boxShadow: "0 24px 80px rgba(0,0,0,0.55)" } }}
+      >
+        <DialogTitle sx={{ pt: 3, fontSize: 30, fontWeight: 900, color: resultTitle === "YOU WIN!" ? COLORS.teal : resultTitle === "DRAW" ? COLORS.gold : COLORS.danger }}>
+          {resultTitle}
+        </DialogTitle>
+        <DialogContent>
+          <Typography sx={{ color: COLORS.muted, fontSize: 14 }}>{resultReason}</Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: "center", pb: 2.5 }}>
+          <Button onClick={() => start(side)} sx={tealButtonSx}>Play Again</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
