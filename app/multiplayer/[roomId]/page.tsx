@@ -87,6 +87,7 @@ export default function MultiplayerGamePage() {
   const [optimisticFen, setOptimisticFen] = useState<string | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalTargets, setLegalTargets] = useState<string[]>([]);
+  const [captureTargets, setCaptureTargets] = useState<string[]>([]);
   const [timeoutSubmitting, setTimeoutSubmitting] = useState(false);
   const [startingGame, setStartingGame] = useState(false);
   const [startError, setStartError] = useState("");
@@ -167,6 +168,24 @@ export default function MultiplayerGamePage() {
     return () => { void supabase.removeChannel(channel); };
   }, [roomId, game?.id, supabase]);
 
+  // Realtime delivery can be missed by a client; poll only for the terminal result as a fallback.
+  useEffect(() => {
+    if (!roomId || !game?.id || game.result) return;
+    let active = true;
+    const pollResult = async () => {
+      const { data, error: pollError } = await supabase
+        .from("games").select("*").eq("room_id", roomId).maybeSingle();
+      if (!active || pollError || !data?.result) return;
+      setGame(data as GameState);
+      const { data: latestRoom } = await supabase
+        .from("game_rooms").select("*").eq("id", roomId).maybeSingle();
+      if (active && latestRoom) setRoom(latestRoom as GameRoom);
+    };
+    const timer = window.setInterval(() => { void pollResult(); }, 1500);
+    void pollResult();
+    return () => { active = false; window.clearInterval(timer); };
+  }, [roomId, game?.id, game?.result, supabase]);
+
   const playerColor = room && userId
     ? room.host_player_id === userId ? "white" : "black"
     : "white";
@@ -218,6 +237,7 @@ export default function MultiplayerGamePage() {
   useEffect(() => {
     setSelectedSquare(null);
     setLegalTargets([]);
+    setCaptureTargets([]);
     setOptimisticFen(null);
   }, [game?.fen]);
 
@@ -314,6 +334,7 @@ export default function MultiplayerGamePage() {
       submitMove(selectedSquare, square);
       setSelectedSquare(null);
       setLegalTargets([]);
+      setCaptureTargets([]);
       return;
     }
 
@@ -322,11 +343,24 @@ export default function MultiplayerGamePage() {
       const moves = chess.moves({ square: square as Square, verbose: true });
       setSelectedSquare(square);
       setLegalTargets(moves.map((move) => move.to));
+      setCaptureTargets(moves.filter((move) => Boolean(move.captured) || move.flags.includes("e")).map((move) => move.to));
       return;
     }
 
     setSelectedSquare(null);
     setLegalTargets([]);
+    setCaptureTargets([]);
+  }
+
+  function handlePieceDragBegin(sourceSquare: string) {
+    if (!canMove || !game) return;
+    const chess = new Chess(game.fen);
+    const piece = chess.get(sourceSquare as Square);
+    if (!piece || piece.color !== chess.turn()) return;
+    const moves = chess.moves({ square: sourceSquare as Square, verbose: true });
+    setSelectedSquare(sourceSquare);
+    setLegalTargets(moves.map((move) => move.to));
+    setCaptureTargets(moves.filter((move) => Boolean(move.captured) || move.flags.includes("e")).map((move) => move.to));
   }
 
   const customSquareStyles = useMemo(() => {
@@ -339,11 +373,13 @@ export default function MultiplayerGamePage() {
     for (const square of legalTargets) {
       styles[square] = {
         ...(styles[square] || {}),
-        backgroundImage: "radial-gradient(circle, rgba(7, 17, 31, 0.38) 19%, transparent 21%)",
+        backgroundImage: captureTargets.includes(square)
+          ? "radial-gradient(transparent 52%, rgba(225, 83, 83, 0.95) 55%, rgba(225, 83, 83, 0.95) 64%, transparent 67%)"
+          : "radial-gradient(circle, rgba(7, 17, 31, 0.42) 19%, transparent 21%)",
       };
     }
     return styles;
-  }, [legalTargets, selectedSquare]);
+  }, [captureTargets, legalTargets, selectedSquare]);
 
 
   if (loading) return <main className="bm-online-game"><div className="bm-loading">Preparing your board…</div></main>;
@@ -387,7 +423,14 @@ export default function MultiplayerGamePage() {
               animationDuration={120}
               customSquareStyles={customSquareStyles}
               onSquareClick={handleSquareClick}
-              onPieceDrop={(sourceSquare, targetSquare) => submitMove(sourceSquare, targetSquare)}
+              onPieceDragBegin={(_piece, sourceSquare) => handlePieceDragBegin(sourceSquare)}
+              onPieceDrop={(sourceSquare, targetSquare) => {
+                const moved = submitMove(sourceSquare, targetSquare);
+                setSelectedSquare(null);
+                setLegalTargets([]);
+                setCaptureTargets([]);
+                return moved;
+              }}
             /></div></div>
             {room.status === "waiting" && (
               <div className="bm-start-area">
