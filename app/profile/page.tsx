@@ -94,6 +94,31 @@ export default async function ProfilePage() {
     { mode: "puzzles", label: "PUZZLES", symbol: "♟", value: "Ready?", note: "Train your tactics", tone: "orange" },
   ]);
 
+  const { data: completedGames } = await supabase.from("games")
+    .select("id, room_id, moves, result, updated_at")
+    .not("result", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(50);
+  const roomIds = Array.from(new Set((completedGames || []).map((game) => game.room_id).filter(Boolean)));
+  const { data: historyRooms } = roomIds.length
+    ? await supabase.from("game_rooms").select("id, game_mode, host_player_id, guest_player_id").in("id", roomIds)
+    : { data: [] };
+  const roomById = new Map((historyRooms || []).map((room) => [room.id, room]));
+  const opponentIds = Array.from(new Set((historyRooms || []).map((room) => room.host_player_id === user.id ? room.guest_player_id : room.host_player_id).filter(Boolean)));
+  const { data: opponentProfiles } = opponentIds.length
+    ? await supabase.from("profiles").select("id, display_name, username").in("id", opponentIds)
+    : { data: [] };
+  const opponentById = new Map((opponentProfiles || []).map((item) => [item.id, item]));
+  const history = (completedGames || []).map((game) => {
+    const room = roomById.get(game.room_id);
+    const opponentId = room && (room.host_player_id === user.id ? room.guest_player_id : room.host_player_id);
+    const opponent = opponentId ? opponentById.get(opponentId) : null;
+    const result = String(game.result || "");
+    const draw = /^draw/i.test(result);
+    const winnerPrefix = room && room.host_player_id === user.id ? "white wins" : "black wins";
+    const won = result.toLowerCase().startsWith(winnerPrefix);
+    return { id: game.id, mode: room ? room.game_mode.toUpperCase() : "CHESS", opponent: (opponent && opponent.display_name) || (opponent && opponent.username ? "@" + opponent.username : "Opponent"), outcome: draw ? "DRAW" : won ? "WIN" : "LOSS", result: result, date: new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(game.updated_at)), moves: Array.isArray(game.moves) ? game.moves.length : 0 };
+  });
   return (
     <main className="bm-profile-page">
       <div className="bm-profile-wrap">
@@ -191,13 +216,19 @@ export default async function ProfilePage() {
                 </div>
                 <Link href="/play" className="bm-panel-link">Play a game ↗</Link>
               </div>
-              <div className="bm-history-empty">
-                <span className="bm-history-piece">♜</span>
-                <div>
-                  <h3>No games recorded yet</h3>
-                  <p>Your recent games will have a home here as game-history saving is added to BrilliMoves.</p>
+              {history.length ? (
+                <div className="bm-history-list">
+                  {history.map((game) => (
+                    <article className="bm-history-row" key={game.id}>
+                      <span className={"bm-history-result " + game.outcome.toLowerCase()}>{game.outcome}</span>
+                      <div className="bm-history-opponent"><strong>vs {game.opponent}</strong><small>{game.mode} · {game.moves} moves · {game.date}</small></div>
+                      <span className="bm-history-detail">{game.result}</span>
+                    </article>
+                  ))}
                 </div>
-              </div>
+              ) : (
+                <div className="bm-history-empty"><span className="bm-history-piece">♜</span><div><h3>No completed games yet</h3><p>Your completed multiplayer games will appear here.</p></div></div>
+              )}
             </section>
           </div>
 
