@@ -66,9 +66,10 @@ export default async function ProfilePage() {
     .select("game_mode, rating, games_played, wins, draws, losses")
     .eq("user_id", user.id);
 
-  const ratingByMode = new Map(
-    (playerRatingRows ?? []).map((row) => [row.game_mode, row])
-  );
+  const ratingByMode = new Map<
+    string,
+    { rating: number; games_played: number; wins: number; draws: number; losses: number }
+  >((playerRatingRows ?? []).map((row) => [row.game_mode, row] as const));
 
   const ratings = [
     { mode: "rapid", label: "RAPID", symbol: "◷", tone: "teal" },
