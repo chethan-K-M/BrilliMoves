@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { createClient } from "../lib/supabase/server";
 
 const tools = [
   {
@@ -38,7 +39,11 @@ const board = [
   ["♖", "♘", "♗", "♕", "♔", "♗", "♘", "♖"],
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: ratingRows } = user ? await supabase.from("player_ratings").select("game_mode, rating").eq("user_id", user.id) : { data: [] };
+  const highestRating = (ratingRows || []).reduce((best, row) => !best || Number(row.rating) > Number(best.rating) ? row : best, null);
   return (
     <main className="home-page">
       <section className="hero wrap">
@@ -91,6 +96,7 @@ export default function HomePage() {
           <p className="hero-note">
             Your chess workspace. One move at a time.
           </p>
+          {user && <div className="home-rating-card"><span>YOUR HIGHEST RATING</span><strong>{highestRating ? Number(highestRating.rating).toLocaleString("en-US") : "1,200"}</strong><small>{highestRating ? highestRating.game_mode.toUpperCase() + " · Best rating" : "Provisional · 0 games"}</small><Link href="/profile">View rating details ↗</Link></div>}
         </div>
 
         <div
