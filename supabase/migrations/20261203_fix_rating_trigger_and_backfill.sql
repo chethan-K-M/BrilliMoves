@@ -159,35 +159,43 @@ from public.profiles p
 cross join (values ('rapid'), ('blitz'), ('bullet')) as modes(game_mode)
 on conflict (user_id, game_mode) do nothing;
 
--- Re-run rating processing for already completed eligible games that have no event.
--- The temporary NULL and restore happen inside this transaction, so other sessions
--- never observe an unfinished game. Existing events prevent duplicate rating changes.
-create temporary table brillimoves_rating_backfill
-on commit drop
-as
-select g.id, g.result
-from public.games g
-join public.game_rooms gr on gr.id = g.room_id
-where g.result is not null
-  and gr.game_mode in ('rapid', 'blitz', 'bullet')
-  and gr.host_player_id is not null
-  and gr.guest_player_id is not null
-  and gr.host_player_id <> gr.guest_player_id
-  and exists (select 1 from public.profiles p where p.id = gr.host_player_id)
-  and exists (select 1 from public.profiles p where p.id = gr.guest_player_id)
-  and not exists (
-    select 1 from public.game_rating_events e where e.game_id = g.id
-  )
-  and (g.result ilike 'draw%' or g.result ilike 'white wins%' or g.result ilike 'black wins%');
+-- Re-run rating processing for completed eligible games missing an event.
+-- Process rows inside one DO statement so this works reliably in SQL editors
+-- that execute script statements with separate transaction boundaries.
+do $backfill$
+declare
+  game_record record;
+begin
+  for game_record in
+    select g.id, g.result
+    from public.games g
+    join public.game_rooms gr on gr.id = g.room_id
+    where g.result is not null
+      and gr.game_mode in ('rapid', 'blitz', 'bullet')
+      and gr.host_player_id is not null
+      and gr.guest_player_id is not null
+      and gr.host_player_id <> gr.guest_player_id
+      and exists (select 1 from public.profiles p where p.id = gr.host_player_id)
+      and exists (select 1 from public.profiles p where p.id = gr.guest_player_id)
+      and not exists (
+        select 1 from public.game_rating_events e where e.game_id = g.id
+      )
+      and (
+        g.result ilike 'draw%'
+        or g.result ilike 'white wins%'
+        or g.result ilike 'black wins%'
+      )
+    for update of g
+  loop
+    update public.games
+    set result = null
+    where id = game_record.id;
 
-update public.games g
-set result = null
-from brillimoves_rating_backfill b
-where g.id = b.id;
-
-update public.games g
-set result = b.result
-from brillimoves_rating_backfill b
-where g.id = b.id;
+    update public.games
+    set result = game_record.result
+    where id = game_record.id;
+  end loop;
+end;
+$backfill$;
 
 commit;
