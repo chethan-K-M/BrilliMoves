@@ -26,15 +26,34 @@ import {
 import { Engine } from "../lib/engine";
 import { createClient } from "../lib/supabase/client";
 
+// [Stockfish Skill Level, thinking time in milliseconds]
+// Lower levels deliberately use weaker engine play and shorter searches.
 const LEVELS: [number, number][] = [
-  [0, 50],
-  [2, 50],
-  [4, 100],
-  [7, 150],
-  [10, 200],
-  [13, 300],
+  [0, 25],
+  [0, 35],
+  [1, 45],
+  [2, 60],
+  [3, 80],
+  [5, 110],
+  [7, 160],
+  [9, 220],
+  [12, 320],
   [16, 500],
   [20, 800],
+];
+
+const LEVEL_NAMES = [
+  "Beginner",
+  "Very Easy",
+  "Easy",
+  "Easy+",
+  "Casual",
+  "Intermediate",
+  "Intermediate+",
+  "Advanced",
+  "Strong",
+  "Expert",
+  "Maximum",
 ];
 
 type PromotionPiece = "q" | "r" | "b" | "n";
@@ -160,7 +179,7 @@ export default function PlayBoard() {
   const [fen, setFen] = useState(game.current.fen());
   const [saveStatus, setSaveStatus] = useState("");
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
-  const [level, setLevel] = useState(4);
+  const [level, setLevel] = useState(2);
   const [side, setSide] = useState<Color>("w");
   const [thinking, setThinking] = useState(false);
   const [engineError, setEngineError] = useState("");
@@ -236,7 +255,7 @@ export default function PlayBoard() {
     try {
       engine.current ??= new Engine();
 
-      const [skill, thinkTime] = LEVELS[level - 1];
+      const [skill, thinkTime] = LEVELS[level];
       engine.current.option("Skill Level", skill);
 
       const result = await engine.current.play(
@@ -1034,13 +1053,13 @@ const statusIsDanger =
                       fontSize: 12,
                     }}
                   >
-                    Level {level}/8
+                    Level {level}/10 · {LEVEL_NAMES[level]}
                   </Typography>
                 </Box>
 
                 <Slider
-                  min={1}
-                  max={8}
+                  min={0}
+                  max={10}
                   step={1}
                   marks
                   value={level}
