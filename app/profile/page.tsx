@@ -225,6 +225,7 @@ export default async function ProfilePage() {
                       <span className={"bm-history-result " + (game.result.toLowerCase().startsWith("draw") ? "draw" : game.result.toLowerCase().startsWith(game.player_color + " wins") ? "win" : "loss")}>{game.result.toLowerCase().startsWith("draw") ? "DRAW" : game.result.toLowerCase().startsWith(game.player_color + " wins") ? "WIN" : "LOSS"}</span>
                       <div className="bm-history-opponent"><strong>vs Stockfish · Level {game.difficulty}</strong><small>{game.player_color.toUpperCase()} · {Array.isArray(game.moves) ? game.moves.length : 0} plies · {new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(game.created_at))}</small></div>
                       <span className="bm-history-detail">{game.result}</span>
+                      <Link href={"/profile/games/" + game.id} className="bm-panel-link">Replay ↗</Link>
                     </article>
                   ))}
                 </div>
