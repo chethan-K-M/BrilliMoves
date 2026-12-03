@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
-
-type ReplayMove = { san: string; from: string; to: string; color: string };
 
 export default function OfflineGameReplay({
   pgn,
@@ -37,8 +35,43 @@ export default function OfflineGameReplay({
 
   const [ply, setPly] = useState(0);
   const [flipped, setFlipped] = useState(playerColor === "black");
-  const currentMove = ply > 0 ? ply : 0;
-  const moveLabel = ply === 0 ? "Starting position" : "Move " + Math.ceil(ply / 2) + (ply % 2 ? " · White" : " · Black");
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const lastPly = positions.length - 1;
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    if (ply >= lastPly) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setPly((current) => {
+        const next = Math.min(current + 1, lastPly);
+        if (next >= lastPly) setIsPlaying(false);
+        return next;
+      });
+    }, 1000 / speed);
+
+    return () => window.clearInterval(timer);
+  }, [isPlaying, lastPly, ply, speed]);
+
+  const moveLabel =
+    ply === 0
+      ? "Starting position"
+      : "Move " + Math.ceil(ply / 2) + (ply % 2 ? " · White" : " · Black");
+
+  const startPlayback = () => {
+    if (lastPly <= 0) return;
+    if (ply >= lastPly) setPly(0);
+    setIsPlaying(true);
+  };
+
+  const goToPly = (nextPly: number) => {
+    setIsPlaying(false);
+    setPly(Math.max(0, Math.min(lastPly, nextPly)));
+  };
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#07111f", color: "#edf6ff", px: { xs: 1.5, sm: 3 }, py: 4 }}>
@@ -60,15 +93,37 @@ export default function OfflineGameReplay({
             </Box>
             <Paper sx={{ mt: 2, p: 2, bgcolor: "#0d1b2d", color: "#edf6ff", border: "1px solid rgba(54,214,197,.16)", borderRadius: 3 }}>
               <Typography sx={{ textAlign: "center", color: "#36d6c5", fontWeight: 800, mb: 1 }}>{moveLabel}</Typography>
-              <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap">
-                <Button onClick={() => setPly(0)} disabled={ply === 0}>|◀</Button>
-                <Button onClick={() => setPly((v) => Math.max(0, v - 1))} disabled={ply === 0}>◀ Previous</Button>
-                <Button onClick={() => setPly((v) => Math.min(positions.length - 1, v + 1))} disabled={ply >= positions.length - 1}>Next ▶</Button>
-                <Button onClick={() => setPly(positions.length - 1)} disabled={ply >= positions.length - 1}>Last ▶|</Button>
+              <Stack direction="row" spacing={1} justifyContent="center" flexWrap="wrap" useFlexGap>
+                <Button onClick={() => goToPly(0)} disabled={ply === 0 && !isPlaying}>|◀</Button>
+                <Button onClick={() => goToPly(ply - 1)} disabled={ply === 0}>◀ Previous</Button>
+                <Button
+                  variant="contained"
+                  onClick={() => (isPlaying ? setIsPlaying(false) : startPlayback())}
+                  disabled={lastPly === 0}
+                  sx={{ bgcolor: "#36d6c5", color: "#07111f", fontWeight: 800, minWidth: 105, "&:hover": { bgcolor: "#63e5d7" } }}
+                >
+                  {isPlaying ? "❚❚ Pause" : "▶ Play"}
+                </Button>
+                <Button onClick={() => goToPly(ply + 1)} disabled={ply >= lastPly}>Next ▶</Button>
+                <Button onClick={() => goToPly(lastPly)} disabled={ply >= lastPly}>Last ▶|</Button>
               </Stack>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
-                <Typography variant="caption" sx={{ color: "#9aacc2" }}>Position {currentMove} of {positions.length - 1}</Typography>
-                <Button size="small" onClick={() => setFlipped((v) => !v)} sx={{ color: "#36d6c5" }}>Flip board</Button>
+              <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
+                <Typography variant="caption" sx={{ color: "#9aacc2" }}>Position {ply} of {lastPly}</Typography>
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                  <Typography variant="caption" sx={{ color: "#9aacc2", mr: 0.5 }}>Speed</Typography>
+                  {[0.5, 1, 2].map((value) => (
+                    <Button
+                      key={value}
+                      size="small"
+                      onClick={() => setSpeed(value)}
+                      variant={speed === value ? "contained" : "text"}
+                      sx={speed === value ? { bgcolor: "#244b58", color: "#36d6c5" } : { color: "#9aacc2" }}
+                    >
+                      {value}×
+                    </Button>
+                  ))}
+                  <Button size="small" onClick={() => setFlipped((v) => !v)} sx={{ color: "#36d6c5" }}>Flip board</Button>
+                </Stack>
               </Stack>
             </Paper>
           </Box>
@@ -77,9 +132,9 @@ export default function OfflineGameReplay({
             <Typography sx={{ color: "#9aacc2", mt: 1 }}>Result</Typography>
             <Typography sx={{ fontWeight: 750 }}>{result}</Typography>
             <Typography sx={{ color: "#9aacc2", mt: 2 }}>Total moves</Typography>
-            <Typography sx={{ fontWeight: 750 }}>{Math.floor((positions.length - 1) / 2)}</Typography>
+            <Typography sx={{ fontWeight: 750 }}>{Math.floor(lastPly / 2)}</Typography>
             <Typography sx={{ color: "#9aacc2", mt: 2 }}>Navigate</Typography>
-            <Typography sx={{ fontSize: 13 }}>Use the controls to review each half-move, or jump directly to the start and finish.</Typography>
+            <Typography sx={{ fontSize: 13 }}>Press Play to watch the full game automatically. You can pause, change playback speed, or navigate through moves manually at any time.</Typography>
             <Button fullWidth href="/profile#offline-game-history" sx={{ mt: 3, color: "#36d6c5" }}>Back to profile</Button>
           </Paper>
         </Stack>
