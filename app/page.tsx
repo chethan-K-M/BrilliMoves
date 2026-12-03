@@ -68,6 +68,10 @@ export default function HomePage() {
             <Link className="text-link" href="/analysis">
               Review a game <span aria-hidden="true">→</span>
             </Link>
+
+            <Link className="text-link" href="/multiplayer">
+              Play online <span aria-hidden="true">↗</span>
+            </Link>
           </div>
 
           <div className="hero-proof" aria-label="BrilliMoves features">
