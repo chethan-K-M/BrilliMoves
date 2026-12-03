@@ -47,8 +47,28 @@ export async function POST(request: Request) {
       .eq("id", body.roomId)
       .maybeSingle();
 
-    if (roomError || !room) {
-      return NextResponse.json({ error: "Game room not found." }, { status: 404 });
+    if (roomError) {
+      console.error("Multiplayer move room lookup failed:", {
+        roomId: body.roomId,
+        code: roomError.code,
+        message: roomError.message,
+        details: roomError.details,
+        hint: roomError.hint,
+      });
+
+      return NextResponse.json(
+        { error: "Room lookup failed. Check the server terminal." },
+        { status: 500 }
+      );
+    }
+
+    if (!room) {
+      console.error("Multiplayer move room not found for ID:", body.roomId);
+
+      return NextResponse.json(
+        { error: "Game room not found." },
+        { status: 404 }
+      );
     }
     if (authData.user.id !== room.host_player_id && authData.user.id !== room.guest_player_id) {
       return NextResponse.json({ error: "You are not a player in this room." }, { status: 403 });
