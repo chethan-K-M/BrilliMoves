@@ -114,6 +114,7 @@ export async function POST(request: Request) {
         })
         .eq("id", game.id)
         .eq("fen", game.fen)
+        .is("result", null)
         .select("*")
         .maybeSingle();
       if (timeoutError || !timedOut) {
@@ -179,6 +180,7 @@ export async function POST(request: Request) {
       .update(nextGame)
       .eq("id", game.id)
       .eq("fen", game.fen)
+      .is("result", null)
       .select("*")
       .maybeSingle();
 
