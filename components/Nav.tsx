@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "../lib/supabase/client";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -10,12 +11,36 @@ const navigation = [
   { label: "Play Chess", href: "/play" },
   { label: "Multiplayer", href: "/multiplayer" },
   { label: "Puzzles", href: "/puzzles" },
-  { label: "Sign in", href: "/login" },
 ];
 
 export default function Nav() {
   const pathname = usePathname();
+  const supabase = useMemo(() => createClient(), []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session?.user));
+      setAuthReady(true);
+    });
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      setSignedIn(Boolean(data.user));
+      setAuthReady(true);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -77,6 +102,16 @@ export default function Nav() {
               </Link>
             );
           })}
+          {authReady && (
+            <Link
+              href={signedIn ? "/profile" : "/login"}
+              aria-current={signedIn && pathname.startsWith("/profile") ? "page" : undefined}
+              className={signedIn && pathname.startsWith("/profile") ? "active-link" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              {signedIn ? "Profile" : "Sign in"}
+            </Link>
+          )}
         </nav>
 
         <div className="nav-cta-group">
@@ -89,11 +124,11 @@ export default function Nav() {
             <span aria-hidden="true">↗</span>
           </Link>
           <Link
-            href="/login?mode=signup"
+            href={signedIn ? "/profile" : "/login?mode=signup"}
             className="nav-cta nav-cta-secondary"
             onClick={() => setMenuOpen(false)}
           >
-            Create account
+            {signedIn ? "My profile" : "Create account"}
             <span aria-hidden="true">↗</span>
           </Link>
         </div>
