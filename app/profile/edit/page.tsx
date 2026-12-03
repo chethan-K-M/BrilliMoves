@@ -143,7 +143,9 @@ export default function EditProfilePage() {
         .maybeSingle();
 
       if (usernameCheckError) {
-        throw new Error("Could not verify username availability. Please try again.");
+        throw new Error(
+          `Username check failed: ${usernameCheckError.message} (Code: ${usernameCheckError.code})`
+        );
       }
       if (existingUsername) {
         throw new Error("That username is already taken. Please choose another.");
