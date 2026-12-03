@@ -61,12 +61,33 @@ export default async function ProfilePage() {
 
   const emailVerified = Boolean(user.email_confirmed_at);
 
+  const { data: playerRatingRows, error: playerRatingsError } = await supabase
+    .from("player_ratings")
+    .select("game_mode, rating, games_played, wins, draws, losses")
+    .eq("user_id", user.id);
+
+  const ratingByMode = new Map(
+    (playerRatingRows ?? []).map((row) => [row.game_mode, row])
+  );
+
   const ratings = [
-    { label: "RAPID", symbol: "◷", value: "—", note: "Not rated yet", tone: "teal" },
-    { label: "BLITZ", symbol: "ϟ", value: "—", note: "Not rated yet", tone: "gold" },
-    { label: "BULLET", symbol: "➤", value: "—", note: "Not rated yet", tone: "blue" },
+    { mode: "rapid", label: "RAPID", symbol: "◷", tone: "teal" },
+    { mode: "blitz", label: "BLITZ", symbol: "ϟ", tone: "gold" },
+    { mode: "bullet", label: "BULLET", symbol: "➤", tone: "blue" },
+  ].map((mode) => {
+    const rating = ratingByMode.get(mode.mode);
+    return {
+      ...mode,
+      value: rating ? Number(rating.rating).toLocaleString("en-US") : "—",
+      note: rating
+        ? `${rating.games_played} games · ${rating.wins} wins · ${rating.draws} draws`
+        : playerRatingsError
+          ? "Rating temporarily unavailable"
+          : "Not rated yet",
+    };
+  }).concat([
     { label: "PUZZLES", symbol: "♟", value: "Ready?", note: "Train your tactics", tone: "orange" },
-  ];
+  ]);
 
   return (
     <main className="bm-profile-page">
@@ -132,6 +153,9 @@ export default async function ProfilePage() {
                 </article>
               ))}
             </section>
+            <div className="bm-rating-grid-link">
+              <Link href="/leaderboard">View all player rankings <span>↗</span></Link>
+            </div>
 
             <section className="bm-dashboard-panel bm-daily-panel">
               <div className="bm-panel-heading">
