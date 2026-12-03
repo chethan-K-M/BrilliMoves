@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { createClient } from "../../../lib/supabase/client";
@@ -83,6 +83,7 @@ export default function MultiplayerGamePage() {
   const [error, setError] = useState("");
   const [moveError, setMoveError] = useState("");
   const [submittingMove, setSubmittingMove] = useState(false);
+  const moveInFlightRef = useRef(false);
   const [optimisticFen, setOptimisticFen] = useState<string | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [legalTargets, setLegalTargets] = useState<string[]>([]);
@@ -237,7 +238,7 @@ export default function MultiplayerGamePage() {
   }
 
   function submitMove(from: string, to: string): boolean {
-    if (!canMove || !room || !game) return false;
+    if (!canMove || !room || !game || moveInFlightRef.current) return false;
 
     // Validate locally and move the displayed piece immediately while the server confirms the move.
     const localChess = new Chess(game.fen);
@@ -248,6 +249,7 @@ export default function MultiplayerGamePage() {
       return false;
     }
 
+    moveInFlightRef.current = true;
     setOptimisticFen(localChess.fen());
     setSelectedSquare(null);
     setLegalTargets([]);
@@ -271,7 +273,10 @@ export default function MultiplayerGamePage() {
         setOptimisticFen(null);
         setMoveError(submitError instanceof Error ? submitError.message : "Your move could not be saved.");
       })
-      .finally(() => setSubmittingMove(false));
+      .finally(() => {
+        moveInFlightRef.current = false;
+        setSubmittingMove(false);
+      });
     return true;
   }
 
