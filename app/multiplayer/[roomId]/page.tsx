@@ -180,6 +180,8 @@ export default function MultiplayerGamePage() {
   const captures = useMemo(() => game ? capturedPieces(game.fen) : { white: [], black: [] }, [game?.fen]);
   const isMyTurn = game?.active_color === (playerColor === "white" ? "w" : "b");
   const canMove = room?.status === "active" && !game?.result && isMyTurn && !submittingMove;
+  const clockWhite = game ? game.white_time_ms - (game.active_color === "w" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
+  const clockBlack = game ? game.black_time_ms - (game.active_color === "b" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
   const activeClock = game?.active_color === "w" ? clockWhite : clockBlack;
 
   useEffect(() => {
@@ -318,8 +320,6 @@ export default function MultiplayerGamePage() {
     return styles;
   }, [legalTargets, selectedSquare]);
 
-  const clockWhite = game ? game.white_time_ms - (game.active_color === "w" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
-  const clockBlack = game ? game.black_time_ms - (game.active_color === "b" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
 
   if (loading) return <main className="bm-online-game"><div className="bm-loading">Preparing your board…</div></main>;
   if (error || !room || !game) {
