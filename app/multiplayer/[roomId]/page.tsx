@@ -369,7 +369,7 @@ export default function MultiplayerGamePage() {
       <div className="bm-online-wrap">
         <header className="bm-online-header">
           <div><span className="bm-online-eyebrow">BRILLIMOVES · LIVE ARENA</span><h1>Make your <em>move.</em></h1><p>Room {room.room_code} <i /> {room.game_mode.toUpperCase()} <i /> {Math.floor(room.initial_time_seconds / 60)} min + {room.increment_seconds}s</p></div>
-          <div className="bm-header-actions"><span className={room.status === "active" ? "bm-connection online" : "bm-connection"}><b />{room.status === "active" ? "Room connected" : "Waiting for opponent"}</span><Link href="/multiplayer">Exit game ↗</Link></div>
+          <div className="bm-header-actions"><span className={room.status === "active" ? "bm-connection online" : "bm-connection"}><b />{room.status === "active" ? "Room connected" : "Waiting for opponent"}</span>{room.status === "active" && !game.result ? <button type="button" className="bm-resign-button" onClick={() => { setResignError(""); setShowResignConfirm(true); }}>Exit game ↗</button> : <Link href="/multiplayer">Exit game ↗</Link>}</div>
         </header>
 
         {room.status === "waiting" && <div className="bm-waiting"><span className="bm-pulse" />Waiting for both players to press Play. The clocks have not started.</div>}
