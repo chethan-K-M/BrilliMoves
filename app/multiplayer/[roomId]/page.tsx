@@ -95,6 +95,7 @@ export default function MultiplayerGamePage() {
   const [resigning, setResigning] = useState(false);
   const [resignError, setResignError] = useState("");
   const [now, setNow] = useState(Date.now());
+  const [matchRatings, setMatchRatings] = useState<Record<string, number>>({});
 
   useEffect(() => {
     // The clock is displayed to whole seconds; avoid re-rendering the entire chessboard four times per second.
@@ -185,6 +186,27 @@ export default function MultiplayerGamePage() {
     void pollResult();
     return () => { active = false; window.clearInterval(timer); };
   }, [roomId, game?.id, game?.result, supabase]);
+
+  useEffect(() => {
+    if (!room?.guest_player_id) {
+      setMatchRatings({});
+      return;
+    }
+    let active = true;
+    async function loadMatchRatings() {
+      const { data } = await supabase
+        .from("player_ratings")
+        .select("user_id, rating")
+        .eq("game_mode", room!.game_mode)
+        .in("user_id", [room!.host_player_id, room!.guest_player_id!]);
+      if (!active) return;
+      const next: Record<string, number> = {};
+      for (const row of data ?? []) next[row.user_id] = Number(row.rating);
+      setMatchRatings(next);
+    }
+    void loadMatchRatings();
+    return () => { active = false; };
+  }, [room?.id, room?.game_mode, room?.host_player_id, room?.guest_player_id, game?.result, supabase]);
 
   const playerColor = room && userId
     ? room.host_player_id === userId ? "white" : "black"
@@ -393,6 +415,10 @@ export default function MultiplayerGamePage() {
   const bottomClock = bottomIsWhite ? clockWhite : clockBlack;
   const topName = topIsWhite ? "White player" : "Black player";
   const bottomName = topIsWhite ? "Black player" : "White player";
+  const whiteRating = matchRatings[room.host_player_id];
+  const blackRating = room.guest_player_id ? matchRatings[room.guest_player_id] : undefined;
+  const topRating = topIsWhite ? whiteRating : blackRating;
+  const bottomRating = bottomIsWhite ? whiteRating : blackRating;
   const topActive = game.active_color === (topIsWhite ? "w" : "b");
   const bottomActive = game.active_color === (topIsWhite ? "b" : "w");
   const resultIsDraw = Boolean(game.result && /draw|stalemate/i.test(game.result));
@@ -413,7 +439,7 @@ export default function MultiplayerGamePage() {
         <div className="bm-online-layout">
           <section className="bm-play-area">
             <div className={topActive ? "bm-playerbar active" : "bm-playerbar"}>
-              <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}</small></div></div>
+              <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}{topRating !== undefined ? ` · ${topRating.toLocaleString("en-US")} rating` : ""}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
             <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard
@@ -442,7 +468,7 @@ export default function MultiplayerGamePage() {
             )}
             {startError && <div className="bm-move-error" role="alert">{startError}</div>}
             <div className={bottomActive ? "bm-playerbar active" : "bm-playerbar"}>
-              <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}</small></div></div>
+              <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}{bottomRating !== undefined ? ` · ${bottomRating.toLocaleString("en-US")} rating` : ""}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
             </div>
             <div className="bm-board-footer"><span>{submittingMove ? "Sending move…" : isMyTurn && room.status === "active" ? "Your turn · click a piece and destination, or drag to move" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>{moveError && <div className="bm-move-error" role="alert">{moveError}</div>}
