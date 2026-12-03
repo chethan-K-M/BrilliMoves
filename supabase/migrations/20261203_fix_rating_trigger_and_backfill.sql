@@ -135,7 +135,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.player_ratings (user_id, game_mode)
   values
@@ -145,7 +145,7 @@ begin
   on conflict (user_id, game_mode) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists profiles_initialize_brillimoves_ratings on public.profiles;
 create trigger profiles_initialize_brillimoves_ratings
