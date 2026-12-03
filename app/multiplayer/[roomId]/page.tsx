@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import { createClient } from "../../../lib/supabase/client";
 
@@ -83,12 +83,17 @@ export default function MultiplayerGamePage() {
   const [error, setError] = useState("");
   const [moveError, setMoveError] = useState("");
   const [submittingMove, setSubmittingMove] = useState(false);
+  const [optimisticFen, setOptimisticFen] = useState<string | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [legalTargets, setLegalTargets] = useState<string[]>([]);
+  const [timeoutSubmitting, setTimeoutSubmitting] = useState(false);
   const [startingGame, setStartingGame] = useState(false);
   const [startError, setStartError] = useState("");
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    // The clock is displayed to whole seconds; avoid re-rendering the entire chessboard four times per second.
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -174,6 +179,33 @@ export default function MultiplayerGamePage() {
   const captures = useMemo(() => game ? capturedPieces(game.fen) : { white: [], black: [] }, [game?.fen]);
   const isMyTurn = game?.active_color === (playerColor === "white" ? "w" : "b");
   const canMove = room?.status === "active" && !game?.result && isMyTurn && !submittingMove;
+  const activeClock = game?.active_color === "w" ? clockWhite : clockBlack;
+
+  useEffect(() => {
+    if (!game || room?.status !== "active" || game.result || timeoutSubmitting || activeClock > 0) return;
+    setTimeoutSubmitting(true);
+    void fetch("/api/multiplayer/timeout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ roomId: room.id }),
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (payload.game) setGame(payload.game as GameState);
+        if (payload.room) setRoom(payload.room as GameRoom);
+        if (!response.ok && !payload.game) {
+          setMoveError(payload.error || "Could not confirm the timeout result.");
+        }
+      })
+      .catch(() => setMoveError("Could not confirm the timeout result. Please refresh the game."))
+      .finally(() => setTimeoutSubmitting(false));
+  }, [activeClock, game, room, timeoutSubmitting]);
+
+  useEffect(() => {
+    setSelectedSquare(null);
+    setLegalTargets([]);
+    setOptimisticFen(null);
+  }, [game?.fen]);
 
   async function startGame() {
     if (!room || startingGame || room.status !== "waiting") return;
@@ -196,8 +228,21 @@ export default function MultiplayerGamePage() {
     }
   }
 
-  function submitMove(from: string, to: string) {
-    if (!canMove || !room) return;
+  function submitMove(from: string, to: string): boolean {
+    if (!canMove || !room || !game) return false;
+
+    // Validate locally and move the displayed piece immediately while the server confirms the move.
+    const localChess = new Chess(game.fen);
+    try {
+      const localMove = localChess.move({ from, to, promotion: "q" });
+      if (!localMove) return false;
+    } catch {
+      return false;
+    }
+
+    setOptimisticFen(localChess.fen());
+    setSelectedSquare(null);
+    setLegalTargets([]);
     setSubmittingMove(true);
     setMoveError("");
     void fetch("/api/multiplayer/move", {
@@ -207,14 +252,58 @@ export default function MultiplayerGamePage() {
     })
       .then(async (response) => {
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Your move could not be saved.");
+        if (!response.ok) {
+          if (payload.game) setGame(payload.game as GameState);
+          throw new Error(payload.error || "Your move could not be saved.");
+        }
         if (payload.game) setGame(payload.game as GameState);
+        setOptimisticFen(null);
       })
       .catch((submitError: unknown) => {
+        setOptimisticFen(null);
         setMoveError(submitError instanceof Error ? submitError.message : "Your move could not be saved.");
       })
       .finally(() => setSubmittingMove(false));
+    return true;
   }
+
+  function handleSquareClick(square: string) {
+    if (!canMove || !game) return;
+    const chess = new Chess(game.fen);
+    if (selectedSquare && legalTargets.includes(square)) {
+      submitMove(selectedSquare, square);
+      setSelectedSquare(null);
+      setLegalTargets([]);
+      return;
+    }
+
+    const piece = chess.get(square as Square);
+    if (piece && piece.color === chess.turn()) {
+      const moves = chess.moves({ square: square as Square, verbose: true });
+      setSelectedSquare(square);
+      setLegalTargets(moves.map((move) => move.to));
+      return;
+    }
+
+    setSelectedSquare(null);
+    setLegalTargets([]);
+  }
+
+  const customSquareStyles = useMemo(() => {
+    const styles: Record<string, React.CSSProperties> = {};
+    if (selectedSquare) {
+      styles[selectedSquare] = {
+        boxShadow: "inset 0 0 0 999px rgba(85, 226, 208, 0.30)",
+      };
+    }
+    for (const square of legalTargets) {
+      styles[square] = {
+        ...(styles[square] || {}),
+        backgroundImage: "radial-gradient(circle, rgba(7, 17, 31, 0.38) 19%, transparent 21%)",
+      };
+    }
+    return styles;
+  }, [legalTargets, selectedSquare]);
 
   const clockWhite = game ? game.white_time_ms - (game.active_color === "w" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
   const clockBlack = game ? game.black_time_ms - (game.active_color === "b" && game.last_move_at && !game.result ? Math.max(0, now - new Date(game.last_move_at).getTime()) : 0) : 0;
@@ -250,14 +339,13 @@ export default function MultiplayerGamePage() {
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
             <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard
-              position={game.fen}
+              position={optimisticFen || game.fen}
               boardOrientation={playerColor as "white" | "black"}
               arePiecesDraggable={canMove}
-              onPieceDrop={(sourceSquare, targetSquare) => {
-                if (!canMove) return false;
-                submitMove(sourceSquare, targetSquare);
-                return true;
-              }}
+              animationDuration={120}
+              customSquareStyles={customSquareStyles}
+              onSquareClick={handleSquareClick}
+              onPieceDrop={(sourceSquare, targetSquare) => submitMove(sourceSquare, targetSquare)}
             /></div></div>
             {room.status === "waiting" && (
               <div className="bm-start-area">
@@ -272,7 +360,7 @@ export default function MultiplayerGamePage() {
               <div className="bm-playeridentity"><div className="bm-avatar self">{initials(bottomName)}</div><div><strong>{bottomName}</strong><small>{bottomIsWhite ? "White pieces" : "Black pieces"} · {bottomIsWhite ? "Opponent" : "You"}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(bottomIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={bottomActive ? "bm-clock active" : "bm-clock"}>{formatClock(bottomClock)}</span></div>
             </div>
-            <div className="bm-board-footer"><span>{submittingMove ? "Sending move…" : isMyTurn && room.status === "active" ? "Your turn · drag a piece to move" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>{moveError && <div className="bm-move-error" role="alert">{moveError}</div>}
+            <div className="bm-board-footer"><span>{submittingMove ? "Sending move…" : isMyTurn && room.status === "active" ? "Your turn · click a piece and destination, or drag to move" : "Waiting for opponent's move"}</span><span>Rated-style online match <b>·</b> {room.room_code}</span></div>{moveError && <div className="bm-move-error" role="alert">{moveError}</div>}
           </section>
 
           <aside className="bm-online-panel">
