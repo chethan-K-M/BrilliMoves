@@ -90,6 +90,9 @@ export default function MultiplayerGamePage() {
   const [timeoutSubmitting, setTimeoutSubmitting] = useState(false);
   const [startingGame, setStartingGame] = useState(false);
   const [startError, setStartError] = useState("");
+  const [showResignConfirm, setShowResignConfirm] = useState(false);
+  const [resigning, setResigning] = useState(false);
+  const [resignError, setResignError] = useState("");
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -239,6 +242,28 @@ export default function MultiplayerGamePage() {
     }
   }
 
+  async function resignGame() {
+    if (!room || resigning || game?.result || room.status !== "active") return;
+    setResigning(true);
+    setResignError("");
+    try {
+      const response = await fetch("/api/multiplayer/resign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId: room.id }),
+      });
+      const payload = await response.json();
+      if (payload.game) setGame(payload.game as GameState);
+      if (payload.room) setRoom(payload.room as GameRoom);
+      if (!response.ok) throw new Error(payload.error || "Could not resign from this game.");
+      setShowResignConfirm(false);
+    } catch (resignError: unknown) {
+      setResignError(resignError instanceof Error ? resignError.message : "Could not resign from this game.");
+    } finally {
+      setResigning(false);
+    }
+  }
+
   function submitMove(from: string, to: string): boolean {
     if (!canMove || !room || !game || moveInFlightRef.current) return false;
 
@@ -334,6 +359,10 @@ export default function MultiplayerGamePage() {
   const bottomName = topIsWhite ? "Black player" : "White player";
   const topActive = game.active_color === (topIsWhite ? "w" : "b");
   const bottomActive = game.active_color === (topIsWhite ? "b" : "w");
+  const resultIsDraw = Boolean(game.result && /draw|stalemate/i.test(game.result));
+  const winnerColor = game.result?.startsWith("White wins") ? "white" : game.result?.startsWith("Black wins") ? "black" : null;
+  const resultTitle = resultIsDraw ? "DRAW" : winnerColor === playerColor ? "YOU WIN!" : winnerColor ? "YOU LOSE" : "GAME OVER";
+  const resultReason = game.result || "The game has finished.";
 
   return (
     <main className="bm-online-game">
@@ -381,11 +410,36 @@ export default function MultiplayerGamePage() {
             <div className="bm-turn-card"><span className="bm-turn-icon">♟</span><div><small>TO MOVE</small><strong>{game.result ? "Game finished" : game.active_color === "w" ? "White" : "Black"}</strong></div><span className={isMyTurn ? "bm-turn-pill your-turn" : "bm-turn-pill"}>{isMyTurn ? "YOUR TURN" : "OPPONENT"}</span></div>
             <div className="bm-stats"><div><small>Moves played</small><strong>{moveHistory.length || (Array.isArray(game.moves) ? game.moves.length : 0)}</strong></div><div><small>Time control</small><strong>{Math.floor(room.initial_time_seconds / 60)}+{room.increment_seconds}</strong></div></div>
             <section className="bm-move-section"><div className="bm-section-title"><h3>Move history</h3><span>{moveHistory.length} plies</span></div><div className="bm-move-list">{moveHistory.length ? moveHistory.map((move, index) => index % 2 === 0 ? <div className="bm-move-row" key={index}><span>{Math.floor(index / 2) + 1}.</span><strong>{move}</strong><strong>{moveHistory[index + 1] || "…"}</strong></div> : null) : <div className="bm-empty-moves"><span>♜</span><p>Your match moves will appear here.</p><small>Make the first move to begin the battle.</small></div>}</div></section>
-            <div className="bm-game-actions"><Link href="/multiplayer">Back to lobby</Link><span>Moves sync automatically</span></div>
+            <div className="bm-game-actions"><Link href="/multiplayer">Back to lobby</Link>{room.status === "active" && !game.result ? <button type="button" className="bm-resign-button" onClick={() => { setResignError(""); setShowResignConfirm(true); }}>Resign</button> : <span>Moves sync automatically</span>}</div>
           </aside>
         </div>
         <footer className="bm-online-foot"><span>BRILLIMOVES</span><span>Play sharp. Think ahead. Enjoy the game.</span></footer>
       </div>
+
+      {game.result && (
+        <div className="bm-result-backdrop" role="dialog" aria-modal="true" aria-labelledby="bm-result-title">
+          <section className="bm-result-modal">
+            <span className="bm-result-kicker">BRILLIMOVES · MATCH RESULT</span>
+            <h2 id="bm-result-title">{resultTitle}</h2>
+            <p>{resultReason}</p>
+            <Link href="/multiplayer" className="bm-result-button">BACK TO MULTIPLAYER</Link>
+          </section>
+        </div>
+      )}
+      {showResignConfirm && !game.result && (
+        <div className="bm-result-backdrop" role="dialog" aria-modal="true" aria-labelledby="bm-resign-title">
+          <section className="bm-result-modal bm-confirm-modal">
+            <span className="bm-result-kicker">END THIS MATCH?</span>
+            <h2 id="bm-resign-title">Resign game?</h2>
+            <p>Your opponent will immediately be declared the winner. This cannot be undone.</p>
+            {resignError && <p className="bm-resign-error" role="alert">{resignError}</p>}
+            <div className="bm-confirm-actions">
+              <button type="button" className="bm-cancel-button" onClick={() => setShowResignConfirm(false)} disabled={resigning}>KEEP PLAYING</button>
+              <button type="button" className="bm-confirm-resign" onClick={resignGame} disabled={resigning}>{resigning ? "RESIGNING…" : "CONFIRM RESIGN"}</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <style jsx>{`
         .bm-online-game{min-height:calc(100vh - 78px);padding:38px 22px 54px;background:radial-gradient(ellipse at 48% 0%,rgba(54,214,197,.12),transparent 44%),radial-gradient(ellipse at 100% 65%,rgba(46,91,139,.12),transparent 38%),#07111f;color:#edf6ff}
@@ -399,6 +453,8 @@ export default function MultiplayerGamePage() {
         .bm-online-panel{padding:21px}.bm-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.bm-panel-heading h2{font-size:1.35rem;margin:8px 0 0;letter-spacing:-.025em}.bm-live-tag{display:flex;align-items:center;gap:6px;color:#8fa4b9;font-size:.64rem;letter-spacing:.12em;font-weight:800}.bm-turn-card{display:flex;align-items:center;gap:12px;padding:15px;margin:20px 0 14px;border:1px solid rgba(54,214,197,.17);border-radius:12px;background:rgba(54,214,197,.055)}.bm-turn-icon{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;background:rgba(54,214,197,.12);font-size:1.25rem}.bm-turn-card small,.bm-stats small{display:block;color:#8fa4b9;font-size:.62rem;letter-spacing:.1em;font-weight:800}.bm-turn-card strong{display:block;margin-top:4px;font-size:.95rem}.bm-turn-pill{margin-left:auto;color:#aab9ca;font-size:.59rem;letter-spacing:.08em;font-weight:850}.bm-turn-pill.your-turn{color:#55e2d0}
         .bm-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bm-stats>div{padding:13px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055)}.bm-stats strong{display:block;margin-top:6px;font-size:1.12rem;font-variant-numeric:tabular-nums}
         .bm-move-section{margin-top:22px}.bm-section-title{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:11px}.bm-section-title h3{font-size:.9rem;margin:0}.bm-section-title span{color:#8297ac;font-size:.68rem}.bm-move-list{min-height:245px;max-height:330px;overflow:auto;padding:8px 2px}.bm-move-row{display:grid;grid-template-columns:34px 1fr 1fr;gap:10px;padding:9px 8px;border-radius:7px;font-size:.82rem}.bm-move-row:nth-child(odd){background:rgba(255,255,255,.035)}.bm-move-row span{color:#7890a7}.bm-move-row strong{font-weight:650}.bm-empty-moves{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#8fa4b9}.bm-empty-moves>span{font-size:2rem;color:#55e2d0;opacity:.7}.bm-empty-moves p{margin:12px 0 4px;color:#d8e4ef;font-size:.85rem}.bm-empty-moves small{font-size:.72rem}
+        .bm-resign-button{border:1px solid rgba(255,120,120,.4);background:rgba(150,45,45,.16);color:#ffb4b4;border-radius:8px;padding:8px 13px;font-size:.75rem;font-weight:800;cursor:pointer}.bm-resign-button:hover{background:rgba(150,45,45,.28)}
+        .bm-result-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(2,8,16,.78);backdrop-filter:blur(8px)}.bm-result-modal{width:min(100%,430px);padding:34px 28px;border:1px solid rgba(85,226,208,.3);border-radius:20px;background:linear-gradient(145deg,#142d43,#091827);box-shadow:0 25px 90px rgba(0,0,0,.55);text-align:center}.bm-result-kicker{color:#55e2d0;font-size:.65rem;font-weight:900;letter-spacing:.16em}.bm-result-modal h2{margin:13px 0 8px;color:#f2f8ff;font-size:clamp(2rem,7vw,2.8rem);letter-spacing:-.04em}.bm-result-modal p{margin:0 0 23px;color:#a8bbcd;line-height:1.6;font-size:.9rem}.bm-result-button{display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:0 22px;border-radius:10px;background:#55e2d0;color:#071b24;text-decoration:none;font-size:.75rem;font-weight:950;letter-spacing:.08em}.bm-confirm-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.bm-cancel-button,.bm-confirm-resign{min-height:43px;padding:0 15px;border-radius:9px;font-size:.7rem;font-weight:900;letter-spacing:.05em;cursor:pointer}.bm-cancel-button{border:1px solid rgba(255,255,255,.16);background:transparent;color:#dce8f2}.bm-confirm-resign{border:0;background:#d85f69;color:white}.bm-cancel-button:disabled,.bm-confirm-resign:disabled{opacity:.55;cursor:wait}.bm-result-modal .bm-resign-error{margin:0 0 14px;color:#ffb4b4;font-size:.78rem}
         .bm-game-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px;padding-top:15px;border-top:1px solid rgba(255,255,255,.08)}.bm-game-actions span{color:#7f94a9;font-size:.68rem}.bm-online-foot{display:flex;justify-content:space-between;gap:10px;padding:20px 4px 0;color:#657d94;font-size:.65rem}.bm-online-foot span:first-child{letter-spacing:.15em;font-weight:900;color:#55e2d0}.bm-move-error{margin:0 18px 14px;padding:10px 12px;border:1px solid rgba(255,120,120,.28);border-radius:8px;background:rgba(150,45,45,.12);color:#ffb4b4;font-size:.78rem}.bm-waiting,.bm-loading,.bm-error{padding:18px 20px;border:1px solid rgba(54,214,197,.18);border-radius:13px;background:#102238;color:#dceaf5;margin-bottom:18px}.bm-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55e2a5;margin-right:10px;box-shadow:0 0 12px #55e2a5}.bm-error{max-width:600px;margin:50px auto}.bm-error p{color:#9aacc2}.bm-error a{color:#55e2d0}
         @media(max-width:900px){.bm-online-layout{grid-template-columns:1fr}.bm-online-panel{order:2}.bm-move-list{min-height:160px}.bm-online-header{align-items:flex-start}.bm-header-actions{align-items:flex-end;flex-direction:column;gap:10px}}
         @media(max-width:560px){.bm-online-game{padding:25px 12px 40px}.bm-online-header{flex-direction:column}.bm-header-actions{width:100%;align-items:flex-start;flex-direction:row;justify-content:space-between}.bm-playerbar{padding:10px}.bm-board-shell{padding:8px}.bm-clock{min-width:86px;font-size:1.05rem;padding:8px}.bm-captures{display:none}.bm-online-panel{padding:16px}.bm-board-footer{padding:10px;font-size:.62rem}}
