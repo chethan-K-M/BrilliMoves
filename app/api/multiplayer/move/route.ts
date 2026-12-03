@@ -119,6 +119,7 @@ export async function POST(request: Request) {
       if (timeoutError || !timedOut) {
         return NextResponse.json({ error: "The game changed. Refresh and try again." }, { status: 409 });
       }
+      await admin.from("game_rooms").update({ status: "finished" }).eq("id", room.id);
       return NextResponse.json({ game: timedOut, error: "Your clock ran out." }, { status: 409 });
     }
 
