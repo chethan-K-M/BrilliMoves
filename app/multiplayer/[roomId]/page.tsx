@@ -52,11 +52,6 @@ function capturedPieces(fen: string) {
   const white: string[] = [];
   const black: string[] = [];
   const symbols: Record<string, string> = { q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-  for (const key of Object.keys(starting) as Array<keyof typeof starting>) {
-    const missing = Math.max(0, starting[key] - current[key]);
-    const whiteMissing = Math.max(0, missing - (starting[key] - (pieces.match(new RegExp(key, "gi")) || []).filter((x) => x === x.toUpperCase()).length));
-    void whiteMissing;
-  }
   const counts: Record<string, { w: number; b: number }> = {
     p: { w: 0, b: 0 }, n: { w: 0, b: 0 }, b: { w: 0, b: 0 }, r: { w: 0, b: 0 }, q: { w: 0, b: 0 },
   };
