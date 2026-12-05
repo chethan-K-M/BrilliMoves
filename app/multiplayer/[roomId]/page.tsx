@@ -429,7 +429,7 @@ export default function MultiplayerGamePage() {
   const winnerColor = game.result?.startsWith("White wins") ? "white" : game.result?.startsWith("Black wins") ? "black" : null;
   const resultTitle = resultIsDraw ? "DRAW" : winnerColor === playerColor ? "YOU WIN!" : winnerColor ? "YOU LOSE" : "GAME OVER";
   const resultReason = game.result || "The game has finished.";
-  const gameModeLabel = typeof room.game_mode === "string" ? gameModeLabel : "ONLINE";
+  const gameModeLabel = typeof room.game_mode === "string" ? room.game_mode.toUpperCase() : "ONLINE";
 
   return (
     <main className="bm-online-game">
