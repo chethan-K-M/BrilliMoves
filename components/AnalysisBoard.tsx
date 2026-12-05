@@ -127,6 +127,7 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
   const [fens, setFens] = useState<string[]>([new Chess().fen()]);
   const [evals, setEvals] = useState<Result[]>([]);
   const [ply, setPly] = useState(0);
+  const [autoplay, setAutoplay] = useState(false);
   const [flip, setFlip] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -134,6 +135,21 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
 
   const engine = useRef<Engine>();
   const run = useRef(0);
+
+  useEffect(() => {
+    if (!autoplay || moves.length === 0) return;
+
+    if (ply >= moves.length) {
+      setAutoplay(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setPly((previous) => Math.min(moves.length, previous + 1));
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [autoplay, moves.length, ply]);
 
   useEffect(() => {
     listSaved().then(setSaved);
@@ -166,6 +182,7 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
   const open = useCallback(async (text: string, cached?: Result[]) => {
     const id = ++run.current;
 
+    setAutoplay(false);
     setError("");
     setLoading(true);
 
@@ -1179,12 +1196,22 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
             <Button
               variant="outlined"
               disabled={ply >= moves.length}
-              onClick={() =>
-                setPly((previous) => Math.min(moves.length, previous + 1))
-              }
+              onClick={() => {
+                setAutoplay(false);
+                setPly((previous) => Math.min(moves.length, previous + 1));
+              }}
               sx={outlinedButtonSx}
             >
               Next →
+            </Button>
+
+            <Button
+              variant={autoplay ? "contained" : "outlined"}
+              disabled={moves.length === 0}
+              onClick={() => setAutoplay((previous) => !previous)}
+              sx={autoplay ? containedButtonSx : outlinedButtonSx}
+            >
+              {autoplay ? "Ⅱ Pause" : "▶ Autoplay"}
             </Button>
 
             <Button
