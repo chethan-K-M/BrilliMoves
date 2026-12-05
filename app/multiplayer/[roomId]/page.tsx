@@ -169,8 +169,16 @@ export default function MultiplayerGamePage() {
       .on("postgres_changes", {
         event: "*", schema: "public", table: "games", filter: `room_id=eq.${roomId}`,
       }, (payload) => {
-        if (payload.new && Object.keys(payload.new).length > 0) setGame(payload.new as GameState);
-      }).subscribe();
+        if (payload.new && Object.keys(payload.new).length > 0) {
+          console.info("[BrilliMoves Realtime] Game update received", {
+            roomId,
+            receivedAt: new Date().toISOString(),
+          });
+          setGame(payload.new as GameState);
+        }
+      }).subscribe((status, err) => {
+        console.info("[BrilliMoves Realtime] Game channel status:", status, err ?? "");
+      });
     return () => { void supabase.removeChannel(channel); };
   }, [roomId, game?.id, supabase]);
 
