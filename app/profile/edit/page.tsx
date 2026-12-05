@@ -278,7 +278,7 @@ export default function EditProfilePage() {
         .bm-edit-card{width:min(100%,650px);padding:clamp(23px,5vw,42px);border:1px solid rgba(54,214,197,.17);border-radius:16px;background:linear-gradient(145deg,#102238,#0b192a);box-shadow:0 24px 70px rgba(0,0,0,.25)}
         .bm-edit-back{display:inline-block;margin-bottom:30px;color:var(--teal);font-size:.8rem;font-weight:750}
         .bm-edit-kicker{display:block;color:var(--gold);font-size:.63rem;font-weight:850;letter-spacing:.14em}
-        .bm-edit-card h1{margin:8px 0;font-family:"DM Sans",Arial,sans-serif;font-size:clamp(2rem,5vw,2.7rem);letter-spacing:-.05em}
+        .bm-edit-card h1{margin:8px 0;font-family: var(--font-dm-sans),Arial,sans-serif;font-size:clamp(2rem,5vw,2.7rem);letter-spacing:-.05em}
         .bm-edit-intro{margin:0 0 28px;color:var(--muted);font-size:.88rem;line-height:1.7}
         .bm-edit-form{display:grid;gap:22px}
         .bm-avatar-editor{display:flex;align-items:center;gap:18px;padding:17px;border:1px solid rgba(154,172,194,.13);border-radius:11px;background:rgba(5,17,30,.35)}
