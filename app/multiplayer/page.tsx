@@ -292,7 +292,7 @@ export default function MultiplayerPage() {
         .bm-mp-wrap{width:min(100%,1050px);margin:0 auto}
         .bm-mp-heading{text-align:center;margin:0 auto 38px;max-width:680px}
         .bm-mp-eyebrow,.bm-mp-kicker{color:#55e2d0;font-size:.69rem;font-weight:800;letter-spacing:.14em}
-        .bm-mp-heading h1,.bm-mp-auth h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.5rem,6vw,4.2rem);font-weight:500;letter-spacing:-.045em;margin:14px 0}
+        .bm-mp-heading h1,.bm-mp-auth h1{font-family: var(--font-playfair-display),Georgia,serif;font-size:clamp(2.5rem,6vw,4.2rem);font-weight:500;letter-spacing:-.045em;margin:14px 0}
         .bm-mp-heading h1 em{color:#36d6c5;font-weight:500}
         .bm-mp-heading p,.bm-mp-auth p{color:#9aacc2;line-height:1.8}
         .bm-mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
