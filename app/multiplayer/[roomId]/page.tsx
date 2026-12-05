@@ -29,6 +29,7 @@ type GameState = {
   active_color: "w" | "b";
   last_move_at: string | null;
   result: string | null;
+  draw_offer_by?: string | null;
 };
 
 function formatClock(milliseconds: number) {
@@ -94,6 +95,8 @@ export default function MultiplayerGamePage() {
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [resigning, setResigning] = useState(false);
   const [resignError, setResignError] = useState("");
+  const [drawSubmitting, setDrawSubmitting] = useState(false);
+  const [drawError, setDrawError] = useState("");
   const [now, setNow] = useState(Date.now());
   const [matchRatings, setMatchRatings] = useState<Record<string, number>>({});
 
@@ -283,6 +286,27 @@ export default function MultiplayerGamePage() {
       setStartError(startError instanceof Error ? startError.message : "The game could not be started.");
     } finally {
       setStartingGame(false);
+    }
+  }
+
+  async function handleDraw(action: "offer" | "accept" | "decline") {
+    if (!room || !game || game.result || drawSubmitting || room.status !== "active") return;
+    setDrawSubmitting(true);
+    setDrawError("");
+    try {
+      const response = await fetch("/api/multiplayer/draw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId: room.id, action }),
+      });
+      const payload = await response.json();
+      if (payload.game) setGame(payload.game as GameState);
+      if (payload.room) setRoom(payload.room as GameRoom);
+      if (!response.ok) throw new Error(payload.error || "Could not process the draw offer.");
+    } catch (drawError: unknown) {
+      setDrawError(drawError instanceof Error ? drawError.message : "Could not process the draw offer.");
+    } finally {
+      setDrawSubmitting(false);
     }
   }
 
@@ -484,6 +508,7 @@ export default function MultiplayerGamePage() {
             <div className="bm-turn-card"><span className="bm-turn-icon">♟</span><div><small>TO MOVE</small><strong>{game.result ? "Game finished" : game.active_color === "w" ? "White" : "Black"}</strong></div><span className={isMyTurn ? "bm-turn-pill your-turn" : "bm-turn-pill"}>{isMyTurn ? "YOUR TURN" : "OPPONENT"}</span></div>
             <div className="bm-stats"><div><small>Moves played</small><strong>{moveHistory.length || (Array.isArray(game.moves) ? game.moves.length : 0)}</strong></div><div><small>Time control</small><strong>{Math.floor(room.initial_time_seconds / 60)}+{room.increment_seconds}</strong></div></div>
             <section className="bm-move-section"><div className="bm-section-title"><h3>Move history</h3><span>{moveHistory.length} plies</span></div><div className="bm-move-list">{moveHistory.length ? moveHistory.map((move, index) => index % 2 === 0 ? <div className="bm-move-row" key={index}><span>{Math.floor(index / 2) + 1}.</span><strong>{move}</strong><strong>{moveHistory[index + 1] || "…"}</strong></div> : null) : <div className="bm-empty-moves"><span>♜</span><p>Your match moves will appear here.</p><small>Make the first move to begin the battle.</small></div>}</div></section>
+            {room.status === "active" && !game.result && <section className="bm-draw-actions">{game.draw_offer_by ? <><p>{game.draw_offer_by === userId ? "Draw offer sent. Waiting for your opponent." : "Your opponent has offered a draw."}</p>{game.draw_offer_by !== userId && <div className="bm-confirm-actions"><button type="button" className="bm-cancel-button" onClick={() => handleDraw("decline")} disabled={drawSubmitting}>DECLINE</button><button type="button" className="bm-confirm-resign" onClick={() => handleDraw("accept")} disabled={drawSubmitting}>{drawSubmitting ? "PROCESSING…" : "ACCEPT DRAW"}</button></div>}</> : <button type="button" className="bm-draw-button" onClick={() => handleDraw("offer")} disabled={drawSubmitting}>{drawSubmitting ? "SENDING…" : "OFFER DRAW"}</button>}{drawError && <p className="bm-resign-error" role="alert">{drawError}</p>}</section>}
             <div className="bm-game-actions"><Link href="/multiplayer">Back to lobby</Link>{room.status === "active" && !game.result ? <button type="button" className="bm-resign-button" onClick={() => { setResignError(""); setShowResignConfirm(true); }}>Resign</button> : <span>Moves sync automatically</span>}</div>
           </aside>
         </div>
@@ -516,6 +541,7 @@ export default function MultiplayerGamePage() {
       )}
 
       <style jsx>{`
+        .bm-draw-actions{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid rgba(85,226,208,.2);border-radius:12px;background:rgba(85,226,208,.045)}.bm-draw-actions p{margin:0;color:#b9cbd9;font-size:.8rem;line-height:1.5}.bm-draw-button{justify-self:start;border:1px solid rgba(85,226,208,.4);background:rgba(85,226,208,.1);color:#75eadb;border-radius:8px;padding:9px 14px;font-size:.72rem;font-weight:850;cursor:pointer}.bm-draw-button:disabled{opacity:.55;cursor:wait}
         .bm-online-game{min-height:calc(100vh - 78px);padding:38px 22px 54px;background:radial-gradient(ellipse at 48% 0%,rgba(54,214,197,.12),transparent 44%),radial-gradient(ellipse at 100% 65%,rgba(46,91,139,.12),transparent 38%),#07111f;color:#edf6ff}
         .bm-online-wrap{width:min(100%,1240px);margin:0 auto}.bm-online-header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:25px}
         .bm-online-eyebrow{color:#55e2d0;font-size:.66rem;font-weight:850;letter-spacing:.16em}.bm-online-header h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.25rem,5vw,3.3rem);font-weight:500;letter-spacing:-.045em;margin:7px 0}.bm-online-header h1 em{color:#36d6c5}.bm-online-header p{color:#91a5bb;margin:0;font-size:.88rem}.bm-online-header p i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#55e2d0;margin:0 9px 3px}
