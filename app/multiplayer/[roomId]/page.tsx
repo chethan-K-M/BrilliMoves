@@ -170,8 +170,13 @@ export default function MultiplayerGamePage() {
         event: "*", schema: "public", table: "games", filter: `room_id=eq.${roomId}`,
       }, (payload) => {
         if (payload.new && Object.keys(payload.new).length > 0) {
+          const incomingGame = payload.new as GameState;
           console.info("[BrilliMoves Realtime] Game update received", {
             roomId,
+            eventType: payload.eventType,
+            activeColor: incomingGame.active_color,
+            fen: incomingGame.fen,
+            lastMoveAt: incomingGame.last_move_at,
             receivedAt: new Date().toISOString(),
           });
           setGame(payload.new as GameState);
