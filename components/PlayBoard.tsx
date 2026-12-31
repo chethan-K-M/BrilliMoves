@@ -827,8 +827,8 @@ const statusIsDanger =
                     snapToCursor={true}
                     boardOrientation={side === "w" ? "white" : "black"}
                     customSquareStyles={customSquareStyles}
-                    customDarkSquareStyle={{ backgroundColor: "#557c76" }}
-                    customLightSquareStyle={{ backgroundColor: "#e4e4d7" }}
+                    customDarkSquareStyle={{ backgroundColor: "#397d82" }}
+                    customLightSquareStyle={{ backgroundColor: "#d8e7e8" }}
                     onSquareClick={(square) => selectSquare(square)}
                     onPieceDragBegin={(_piece, sourceSquare) => {
                       const piece = game.current.get(sourceSquare);
