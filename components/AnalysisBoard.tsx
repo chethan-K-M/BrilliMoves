@@ -665,10 +665,10 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
                       boardOrientation={flip ? "black" : "white"}
                       customArrows={arrows}
                       customLightSquareStyle={{
-                        backgroundColor: "#dce9e7",
+                        backgroundColor: "#d8e7e8",
                       }}
                       customDarkSquareStyle={{
-                        backgroundColor: "#397f7c",
+                        backgroundColor: "#397d82",
                       }}
                     />
                   </Box>
