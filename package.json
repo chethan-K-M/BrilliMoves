@@ -12,6 +12,8 @@
   "dependencies": {
     "@emotion/react": "^11.13.0",
     "@emotion/styled": "^11.13.0",
+    "@fontsource/dm-sans": "^6.0.2",
+    "@fontsource/playfair-display": "^6.0.2",
     "@mui/material": "^6.1.0",
     "@mui/material-nextjs": "^6.1.0",
     "@supabase/ssr": "^0.6.1",
