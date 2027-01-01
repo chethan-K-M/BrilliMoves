@@ -479,7 +479,12 @@ export default function MultiplayerGamePage() {
               <div className="bm-playeridentity"><div className="bm-avatar">{initials(topName)}</div><div><strong>{topName}</strong><small>{topIsWhite ? "White pieces" : "Black pieces"} · {topIsWhite ? "Opponent" : "You"}{topRating !== undefined ? ` · ${gameModeLabel} rating · ${topRating.toLocaleString("en-US")}` : ""}</small></div></div>
               <div className="bm-player-meta"><span className="bm-captures">{(topIsWhite ? captures.black : captures.white).join(" ") || " "}</span><span className={topActive ? "bm-clock active" : "bm-clock"}>{formatClock(topClock)}</span></div>
             </div>
-            <div className="bm-board-shell"><div className="bm-board-frame"><Chessboard
+            <div style={{ color: room.status === "active" && !game.result ? "#36d6c5" : "#9aacc2", fontSize: 12, marginBottom: 8 }} role="status">
+              {room.status === "active" && !game.result ? "● Board open" : game.result ? "○ Game finished" : "○ Board waiting"}
+            </div>
+            <div className="bm-board-shell" style={room.status === "active" && !game.result
+              ? { outline: "2px solid #36d6c5", boxShadow: "0 0 16px rgba(54,214,197,.25)", borderRadius: 8 }
+              : undefined}><div className="bm-board-frame"><Chessboard
               position={optimisticFen || game.fen}
               boardOrientation={playerColor as "white" | "black"}
               arePiecesDraggable={canMove}

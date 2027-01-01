@@ -17,9 +17,21 @@ import {
 
 import { Engine, Result } from "../lib/engine";
 import { classifyAll, summarize, winPct } from "../lib/analysis";
-import { importGame } from "../lib/import";
+import { importGames } from "../lib/import";
 import { Saved, listSaved, removeGame, saveGame } from "../lib/storage";
 import EvalGraph from "./EvalGraph";
+
+type AnalysisJob = {
+  gameId: string;
+  title: string;
+  pgn: string;
+  moves: Move[];
+  fens: string[];
+  evals: Result[];
+  status: "queued" | "running" | "done" | "error";
+  summary?: ReturnType<typeof summarize>;
+  error?: string;
+};
 
 const COLOR: Record<string, string> = {
   brilliant: "#36d6c5",
@@ -132,6 +144,11 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState<Saved[]>([]);
+  const [jobs, setJobs] = useState<AnalysisJob[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [chessComUser, setChessComUser] = useState("");
+  const jobsRef = useRef<AnalysisJob[]>([]);
+  const selectedRef = useRef("");
 
   const engine = useRef<Engine>();
   const run = useRef(0);
@@ -179,73 +196,79 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
     return () => window.removeEventListener("keydown", handleKey);
   }, [moves.length]);
 
+  const showJob = useCallback((job: AnalysisJob) => {
+    selectedRef.current = job.gameId;
+    setSelectedId(job.gameId);
+    setAutoplay(false);
+    setTitle(job.title);
+    setPgn(job.pgn);
+    setMoves(job.moves);
+    setFens(job.fens);
+    setEvals(job.evals);
+    setPly(0);
+  }, []);
+
+  const publishJobs = useCallback(() => {
+    setJobs(jobsRef.current.map((job) => ({ ...job, evals: [...job.evals] })));
+  }, []);
+
   const open = useCallback(async (text: string, cached?: Result[]) => {
     const id = ++run.current;
-
     setAutoplay(false);
     setError("");
     setLoading(true);
-
     try {
-      const raw = cached ? text : await importGame(text);
-
+      const imported = cached ? [{ gameId: "saved", pgn: text, title: "" }] : await importGames(text, chessComUser);
       if (id !== run.current) return;
-
-      const chess = new Chess();
-      chess.loadPgn(raw);
-
-      const history = chess.history({ verbose: true });
-
-      if (!history.length) {
-        throw new Error("No moves found in that game.");
-      }
-
-      const positions = [
-        history[0].before,
-        ...history.map((move) => move.after),
-      ];
-
-      const headers = chess.header();
-
-      setPgn(raw);
-      setTitle(
-        `${headers.White ?? "White"} vs ${headers.Black ?? "Black"}`
-      );
-      setMoves(history);
-      setFens(positions);
-      setPly(0);
-      setEvals(cached ?? []);
-
-      if (!cached) {
-        engine.current ??= new Engine();
-
-        const results: Result[] = [];
-
-        for (const fen of positions) {
-          if (id !== run.current) return;
-
-          const result = await engine.current.analyze(fen);
-
-          if (id !== run.current) return;
-
-          results.push(result);
-          setEvals([...results]);
+      const queue: AnalysisJob[] = imported.slice(0, 10).map((game, index) => {
+        const chess = new Chess();
+        chess.loadPgn(game.pgn);
+        const moves = chess.history({ verbose: true });
+        if (!moves.length) throw new Error("No moves found in that game.");
+        const headers = chess.header();
+        return {
+          gameId: `${index}:${game.gameId}`,
+          title: game.title || `${headers.White ?? "White"} vs ${headers.Black ?? "Black"}`,
+          pgn: game.pgn, moves, fens: [moves[0].before, ...moves.map((m) => m.after)],
+          evals: [], status: "queued",
+        };
+      });
+      jobsRef.current = queue;
+      showJob(queue[0]);
+      publishJobs();
+      for (const job of queue) {
+        if (id !== run.current) return;
+        job.status = "running";
+        publishJobs();
+        try {
+          if (cached && cached.length === job.fens.length) {
+            job.evals = cached;
+          } else {
+            engine.current ??= new Engine();
+            for (const fen of job.fens) {
+              if (id !== run.current) return;
+              const result = await engine.current.analyze(fen);
+              if (id !== run.current) return;
+              job.evals.push(result);
+              if (selectedRef.current === job.gameId) setEvals([...job.evals]);
+              publishJobs();
+            }
+          }
+          job.status = "done";
+          job.summary = summarize(job.moves, job.evals, classifyAll(job.moves, job.evals));
+          if (selectedRef.current === job.gameId) setEvals([...job.evals]);
+        } catch (error) {
+          job.status = "error";
+          job.error = error instanceof Error ? error.message : "Engine analysis failed.";
         }
+        publishJobs();
       }
     } catch (error) {
-      if (id === run.current) {
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Unable to analyze this game."
-        );
-      }
+      if (id === run.current) setError(error instanceof Error ? error.message : "Unable to analyze this game.");
     } finally {
-      if (id === run.current) {
-        setLoading(false);
-      }
+      if (id === run.current) setLoading(false);
     }
-  }, []);
+  }, [chessComUser, publishJobs, showJob]);
 
   const initialPgnLoaded = useRef(false);
 
@@ -490,15 +513,18 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
             >
               <TextField
                 fullWidth
+                multiline
+                maxRows={6}
                 size="small"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
                   if (
-                    event.key === "Enter" &&
+                    event.key === "Enter" && !event.shiftKey && !input.includes("\n") &&
                     input.trim() &&
                     !loading
                   ) {
+                    event.preventDefault();
                     void open(input);
                   }
                 }}
@@ -520,6 +546,17 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
             </Stack>
           </Stack>
 
+          <TextField
+            size="small"
+            label="Chess.com username (for game links)"
+            value={chessComUser}
+            onChange={(event) => setChessComUser(event.target.value)}
+            sx={{ ...inputSx, mt: 2, width: { xs: "100%", sm: 320 } }}
+          />
+          <Typography variant="caption" sx={{ display: "block", color: C.muted, mt: 1 }}>
+            A username loads up to 10 recent games. For a game link, enter either player’s username.
+            If an archive is unavailable, paste the PGN instead.
+          </Typography>
           {error && (
             <Paper
               elevation={0}
@@ -556,6 +593,25 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
             </Paper>
           )}
         </Paper>
+
+        {jobs.length > 0 && (
+          <Paper elevation={0} sx={{ ...panelSx, p: 2, mb: 3 }}>
+            <Typography sx={sectionTitleSx}>Analysis queue</Typography>
+            <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+              {jobs.map((job) => (
+                <Button key={job.gameId} variant={selectedId === job.gameId ? "contained" : "outlined"}
+                  onClick={() => showJob(job)}
+                  sx={{ ...(selectedId === job.gameId ? containedButtonSx : outlinedButtonSx), textTransform: "none" }}>
+                  {job.title} · {job.status}
+                  {job.summary && ` · W ${job.summary.w.n ? Math.round(job.summary.w.acc / job.summary.w.n) : 0}% / B ${job.summary.b.n ? Math.round(job.summary.b.acc / job.summary.b.n) : 0}%`}
+                </Button>
+              ))}
+            </Stack>
+            {jobs.find((job) => job.gameId === selectedId)?.error && (
+              <Typography role="alert" color="error">{jobs.find((job) => job.gameId === selectedId)?.error}</Typography>
+            )}
+          </Paper>
+        )}
 
         {/* MAIN ANALYSIS LAYOUT */}
         <Box
@@ -656,6 +712,8 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
                       width: "100%",
                       overflow: "hidden",
                       borderRadius: 1,
+                      outline: moves.length ? "2px solid #36d6c5" : "1px solid #314459",
+                      boxShadow: moves.length ? "0 0 16px rgba(54,214,197,.23)" : "none",
                       "& > div": { width: "100%" },
                     }}
                   >
@@ -673,6 +731,20 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
                     />
                   </Box>
                 </Box>
+              </Stack>
+              <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}
+                sx={{ mt: 1.5, p: 1, border: "1px solid rgba(54,214,197,.22)", borderRadius: 2 }}>
+                <Typography variant="caption" sx={{ color: moves.length ? C.teal : C.muted, mr: "auto" }}>
+                  {moves.length ? "● Board open for review" : "○ Board idle"}
+                </Typography>
+                <Button size="small" disabled={!moves.length || ply === 0} onClick={() => { setAutoplay(false); setPly((p) => Math.max(0, p - 1)); }}>Previous</Button>
+                <Button size="small" variant="contained" disabled={!moves.length}
+                  sx={containedButtonSx} onClick={() => {
+                    if (!autoplay && ply >= moves.length) setPly(0);
+                    setAutoplay((p) => !p);
+                  }}>{autoplay ? "Pause" : "Auto Play"}</Button>
+                <Button size="small" disabled={!moves.length || ply >= moves.length}
+                  onClick={() => { setAutoplay(false); setPly((p) => Math.min(moves.length, p + 1)); }}>Next</Button>
               </Stack>
 
               <Stack
@@ -1205,14 +1277,6 @@ export default function AnalysisBoard({ initialPgn = "" }: { initialPgn?: string
               Next →
             </Button>
 
-            <Button
-              variant={autoplay ? "contained" : "outlined"}
-              disabled={moves.length === 0}
-              onClick={() => setAutoplay((previous) => !previous)}
-              sx={autoplay ? containedButtonSx : outlinedButtonSx}
-            >
-              {autoplay ? "Ⅱ Pause" : "▶ Autoplay"}
-            </Button>
 
             <Button
               variant="contained"

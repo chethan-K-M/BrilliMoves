@@ -793,7 +793,7 @@ const statusIsDanger =
                       letterSpacing: "0.1em",
                     }}
                   >
-                    {thinking ? "ENGINE THINKING" : "READY TO PLAY"}
+                    {finished ? "GAME FINISHED" : thinking ? "ENGINE THINKING" : "BOARD OPEN"}
                   </Typography>
                 </Box>
               </Box>
@@ -804,11 +804,12 @@ const statusIsDanger =
                   mx: "auto",
                   p: { xs: 0.7, sm: 1 },
                   borderRadius: 2.5,
-                  border: "1px solid rgba(217,183,110,0.22)",
+                  border: finished ? "1px solid rgba(217,183,110,0.22)" : "2px solid #36d6c5",
                   background:
                     "linear-gradient(145deg, rgba(217,183,110,0.12), rgba(54,214,197,0.04))",
-                  boxShadow:
-                    "0 0 0 5px rgba(54,214,197,0.025), 0 18px 45px rgba(0,0,0,0.3)",
+                  boxShadow: finished
+                    ? "0 18px 45px rgba(0,0,0,0.3)"
+                    : "0 0 16px rgba(54,214,197,0.24), 0 18px 45px rgba(0,0,0,0.3)",
                 }}
               >
                 <Box
